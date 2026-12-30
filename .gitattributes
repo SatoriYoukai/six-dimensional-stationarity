@@ -3,3 +3,5 @@ README.md text eol=lf
 SHA256SUMS text eol=lf
 main.tex -text diff=tex
 main.pdf binary
+companion.tex -text diff=tex whitespace=cr-at-eol,trailing-space,space-before-tab
+companion.pdf binary

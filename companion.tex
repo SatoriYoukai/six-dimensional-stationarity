@@ -1,0 +1,522 @@
+% A companion note. The source requires no external figure or bibliography files.
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=28mm,top=29mm,bottom=28mm,headheight=15pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,xcolor,fancyhdr}
+\definecolor{sea}{HTML}{116768}
+\definecolor{ink}{HTML}{17324B}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  pdftitle={A matching algorithm for the random-clock family in six dimensions},
+  pdfauthor={Siyuan Li (project lead), AI-generated research note},pdfdisplaydoctitle=true]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{Stationarity in six dimensions}}
+\fancyhead[R]{\small\color{sea}Companion note \enspace 30 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newtheorem{theorem}{Theorem}
+\newcommand{\R}{\mathbb R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\term}[1]{\par\medskip\noindent{\color{ink}\textbf{#1.}}\enspace}
+\newcommand{\step}[1]{\par\smallskip\noindent{\color{sea}\textit{#1.}}\enspace}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=9000
+\widowpenalty=9000
+\linespread{1.06}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\sffamily\color{sea}AI-GENERATED COMPANION NOTE\hfill 30 December 2026}
+\par\vspace{3pt}\hrule\vspace{16pt}
+\noindent{\LARGE\bfseries\color{ink}A matching algorithm for the random-clock\\[2pt]
+family in six dimensions\par}
+\vspace{10pt}
+\noindent{\color{ink}\textbf{Siyuan Li} (project lead)}\hfill
+{\small\color{sea}Preprint \enspace$\cdot$\enspace Not peer reviewed}
+\par\vspace{6pt}
+\begin{abstract}
+\noindent
+For every realization of the random-clock construction in~\cite{main},
+we find an exact stationary point deterministically using
+$O(\eps^{-2}/(\log\log(1/\eps))^{5/6})$ value and gradient queries at
+the normalization for accuracy $\eps$. A flat region of the well term
+reveals when the next child starts, even if we know its position only
+approximately. At the last stage, a search on a single horizontal
+section and two observations of the returning curve determine the final
+gate. The algorithm uses the public coordinates and scale rules of this
+specific family.
+\end{abstract}
+
+\section{What the algorithm knows}
+One query at any point of $\R^6$ returns the exact value and full
+gradient. Computation between queries is free, including exact comparisons
+and inversion of known strictly monotone scalar functions. The algorithm
+may output an unqueried point. Write $(t,x)\in\R\times\R^5$ and
+$x=(y,z)\in\R^4\times\R$ in the given coordinates. Time $t$ is a spatial
+coordinate, so queries can move back and forth in time. Norms are Euclidean
+unless indicated.
+
+\begin{theorem}\label{thm:main}
+Fix the construction of~\cite[\S\S2--5]{main}, including its scale rule
+with known $c_*>0$. For every sufficiently large nominal root length $T$,
+one deterministic algorithm finds a zero of the gradient on every
+realization using $O(T/(\log\log T)^{5/6})$ queries. Its oracle is
+specified as either the potential $F$ or the normalized function
+\[
+ f(\xi)=\frac{1}{3T}F(a_*\xi),\qquad a_*=\sqrt{3T/L_0}.
+\]
+It need not be given $T$, the clocks, the number of stages or any gate
+positions.
+\end{theorem}
+
+The main paper~\cite[\S\S5, 8]{main} chooses
+$T=\delta_0^2/(3L_0\eps^2)$ with fixed $L_0,\delta_0>0$.
+Its lower bound counts the queries of randomized algorithms that
+achieve $\|\nabla f\|\le\eps$ with probability at least $2/3$ on each
+input. Our proof of the matching upper bound uses only the construction
+and its geometric estimates.
+
+\term{Why the top level suffices}
+The well follows a curve through nested boxes. A child has an unknown
+duration, but its box persists for a prescribed time. By looking far
+enough ahead to clear the old box, we can search for the next box
+while its child is still present. The value on a shell there fixes the
+new start exactly. At the last child this test fails. We then locate
+the curve above that box and use its turn toward the final gate to
+identify the gate itself. No search through the lower levels is needed.
+
+\newpage
+\section{The two schedules and the gates}
+We recall the root data from~\cite[\S\S2--3]{main}. For nominal lengths
+$X$ put
+\[
+ \delta_X=\frac{c_*}{\log\log T}+\frac1{\log X},\qquad
+ \theta_X=\sqrt{\delta_X},\qquad B_X=\theta_X^{2/3}X^{4/5}.
+\]
+Logarithms are natural. Write $\theta=\theta_T$, $\delta=\delta_T$.
+Starting at $\bar s_1=0$, compute the nominal list through the first
+$M$ with $\bar s_{M+1}\ge 2T$,
+\begin{equation}\label{eq:list}
+\begin{aligned}
+ D_0&=\theta^{-5/12}T^{3/4},& r_i&=\delta+\bar s_i/T,& D_i&=D_0\sqrt{r_i},\\
+ g_i&=\delta D_i,& \bar s_{i+1}&=\bar s_i+D_i+2g_i,& H_i&=\sqrt{Tr_i},\\
+ W_i&=B_{D_i},& Y_i^4&=\theta^{5/3}T^{5/2}r_i^2 .
+\end{aligned}
+\end{equation}
+In the actual schedule the root uses $n$ children, with $s_1=0$ and
+\begin{equation}\label{eq:clock}
+ a_i=s_i+g_i/2,\quad f_i=a_i+d_i,\quad s_{i+1}=f_i+3g_i/2,\quad
+ 0.72D_i\le d_i\le D_i .
+\end{equation}
+We call $[a_i,f_i)$ the child's core. The stopping rule gives
+$0.72T\le s_{n+1}\le0.95T-3D_0$. Comparing increments gives
+$0.72\bar s_i\le s_i\le\bar s_i$. Hence $n<M$ and $r_n\asymp1$,
+since $\bar s_n\ge s_{n+1}-D_n-2g_n$.
+
+\term{Scale comparisons}
+Uniformly through the extra index $n+1$,
+\begin{equation}\label{eq:sep}
+\begin{gathered}
+ \sqrt T\ll W_i\ll Y_i\ll g_i\ll\theta D_i,\qquad D_i=o(\delta T),\\
+ \theta\le\theta_{D_i}\le\sqrt{10/7}\,\theta,\qquad D_{i+1}/D_i=1+o(1).
+\end{gathered}
+\end{equation}
+Here $\ll$ denotes a ratio tending to zero. Indeed $1/\log T\le\delta
+\le r_i\le3$. The powers of $T$ in $W_i,Y_i,g_i,D_i$ are respectively
+$3/5,5/8,3/4,3/4$ up to logarithmic factors, and
+$r_{i+1}-r_i=(1+2\delta)D_i/T=o(\delta)$.
+
+\term{Frames}
+The root frame is zero and its switch is on. For age
+$u_i=(t-a_i)/D_i$, write
+\[
+ P_i(t)=q_i+h_T(u_i)(q_{i+1}-q_i)+\xi_i,\quad
+ M_i=q_{i+1}+\xi_i,\quad c=q_{n+1}+\xi_{n+1}.
+\]
+Thus $P_i=M_i$ for $u_i\ge1/2$ and $c$ is the final gate. We have
+$q_1=\xi_1=0$ and
+\begin{equation}\label{eq:gates}
+\begin{aligned}
+ \|q_{i+1}-q_i\|_\infty&\le\theta D_i/3,&
+ \|\xi_i\|_\infty&\le g_i/8,\\
+ |(c-M_n)_{y_1}|&\ge0.09g_n,& |(c-M_n)_z|&\le0.01g_n .
+\end{aligned}
+\end{equation}
+Indeed, writing $\sigma\in\{-1,1\}$ for the root sign and $e_1$ for the
+$y_1$ direction, the offsets for $i\ge2$ are
+\[
+ q_i=q_i^0+\sigma(-1)^i\theta D_i e_1/10,\qquad
+ \xi_i=b_0g_i\zeta_i-\sigma(-1)^ig_i e_1/10.
+\]
+By~\cite[\S3.1]{main}, $q_1^0=0$,
+$\|q_{i+1}^0-q_i^0\|\le\theta D_i/100$, $b_0\le10^{-3}$ and
+$\|\zeta_i\|_\infty\le1$. Now use $D_{i+1}/D_i=1+o(1)$ and
+$c-M_n=\xi_{n+1}-\xi_n$.
+
+\newpage
+\section{The potential and the observable quantity}
+We give the formulas and containment estimates from~\cite[\S\S4--5]{main}
+that the searches will use. Let $\eta(v)=3v^2-2v^3$ on $[0,1]$, extended
+by $0$ to the left and $1$ to the right. Put $p_h(v)=v\eta(v/h)$.
+For $u>0$ set
+\[
+ h_X(u)=\eta(u/\delta_X)\big[(1-\eta(4u-1))u^{3/5}+\eta(4u-1)\big].
+\]
+Extend $h_X$ by zero to $u\le0$ and set
+$\rho_X=\theta_X+(1-\theta_X)h_X$.
+
+\term{Platforms}
+For root child $i$ let $\ell_i=a_i-g_i/4$ and $b_i=a_i+D_i+g_i$.
+The two boxes in coordinates relative to $P_i(t)$ are
+\[
+\begin{aligned}
+ R_i&=[-w_i,w_i]^5,\qquad
+ w_i=\begin{cases}
+ \theta_{D_i}W_i\,\eta(4(t-\ell_i)/g_i),&t<a_i,\\
+ W_i\rho_{D_i}(u_i),&t\ge a_i,
+ \end{cases}\\
+ L_i^{\rm wing}&=[-wY_i,wY_i]^4\times[w(W_i-H_i),w(W_i+H_i)],
+ \quad w=\eta(8u_i-4).
+\end{aligned}
+\]
+Let $p,q$ be the squared distances from $x-P_i(t)$ to these boxes in
+order. Write $M_0(p,q)=pq/(p+q)$, with $M_0(0,0)=0$, and let
+\[
+ S(s)=\begin{cases}
+ s,&s\le1/2,\\
+ 1-(3/2-s)^2/2,&1/2<s<3/2,\\
+ 1,&s\ge3/2 .
+ \end{cases}
+\]
+The platform associated with this child is
+\begin{equation}\label{eq:plat}
+\begin{aligned}
+ \Delta_i&=\delta T+2a_i-\delta_{D_i}D_i\asymp H_i^2,\\
+ J_i&=10^{-6}\big[(\ell_i-t)_+^2+(t-b_i)_+^2+M_0(p,q)\big],\\
+ \Pi_i&=\Delta_i\big[1-S(J_i/\Delta_i)\big].
+\end{aligned}
+\end{equation}
+Here $v_+=\max(v,0)$. The platform is active when $J_i\le3\Delta_i/2$
+and at full height when $J_i=0$. Its time envelope
+$[\ell_i-C_0H_i,b_i+C_0H_i]$ starts after $s_i$ and ends before
+$f_{i+1}$ if that child exists. Here $C_0$ is a fixed absolute constant.
+
+\term{Containment}
+Each active descendant requires this platform to be at full height.
+In $[a_i,f_i)$ the center $C(t)$ and every point of every active descendant
+platform lie within infinity distance $w_i/4$ of $P_i(t)$. This is the
+containment estimate of~\cite[\S4 and \S5.1]{main} applied at the child of
+length $D_i$ and age $u_i$, using the nesting of descendant envelopes.
+
+\term{The well}
+Sum over all used nonroot nodes, with each platform
+defined relative to its parent as in~\cite[\S5]{main}. We have $A\ge1$ and
+\begin{equation}\label{eq:well}
+\begin{aligned}
+ A_0(t)&=\delta T+2t+2p_1(-t)-2p_1(t-T),&
+ A&=A_0-\sum_i\Pi_i,\\
+ B(t)&=-T-t+2p_1(t-T),& Z&=\|x-C(t)\|^2,\\
+ F(t,x)&=B(t)+\Psi(A,Z)+\kappa\sqrt{1+\|x\|^2},&
+ \Psi(A,Z)&=A S(Z/A).
+\end{aligned}
+\end{equation}
+
+\newpage
+\section{Recovering the scale and testing for a child}
+At $t=0$ we have $C=C'=0$, $A=\delta T$ and $A_t=2$. For $t\ge T$
+the center stays at $c$. There are no active platforms in either case,
+by the time envelopes in~\cite[\S5.1]{main}. With direct access to $F$,
+two queries give $T$ and the fixed positive coefficient $\kappa$, since
+\[
+ F(0,0)=-T+\kappa,\qquad F(0,e_1)-F(0,0)=1+\kappa(\sqrt2-1),
+\]
+where $e_1$ is the first transverse coordinate vector and $\delta T>2$.
+
+\term{Normalized input}
+Put $\alpha=1/(3T)$. At the origin we observe
+$\mu=-f_t(0,0)=\alpha a_*$ and $\nu_0=f(0,0)+1/3=\alpha\kappa$.
+At $(0,re_1)$ for $r=1,2,4,\dots$, test $f_t=\mu$. Indeed
+\[
+ f_t/\mu=-1+2\big[S(s)-sS'(s)\big],\qquad
+ s=\frac{a_*^2 r^2}{\delta T}.
+\]
+The bracket equals $s^2/2-1/8$ on the middle interval and reaches one
+exactly for $s\ge3/2$. It takes $O(1)$ queries to reach $r\ge\sqrt{L_0\delta/2}$ and
+pass the test. At such a point the radial derivative is
+\[
+ \frac{\nu_0 a_*^2r}{\sqrt{1+a_*^2r^2}} .
+\]
+Its derivative in $a_*>0$ is
+$\nu_0ra_*(2+a_*^2r^2)/(1+a_*^2r^2)^{3/2}>0$. This gives $a_*$ and then
+$\alpha=\mu/a_*$, $T=1/(3\alpha)$ and $\kappa=\nu_0/\alpha$.
+
+\term{One query per test}
+Querying $f$ at $(t,x)/a_*$ gives $F$ and $\nabla F$ after division by
+$\alpha$ and $\alpha a_*$, respectively. In either model we can observe
+\begin{equation}\label{eq:read}
+\begin{aligned}
+ \Psi&=F(t,x)-B(t)-\kappa\sqrt{1+\|x\|^2},\\
+ \nabla_x\Psi&=\nabla_x F(t,x)-\kappa x/\sqrt{1+\|x\|^2}.
+\end{aligned}
+\end{equation}
+We use $\Psi$ for the composite function of $(t,x)$ in~\eqref{eq:well}.
+
+\term{The next scan}
+Suppose we know $a_i$ and a point $x_i$ satisfying
+$\|x_i-M_i\|_\infty\le\theta D_i$. Start with $a_1=g_1/2$ and $x_1=0$
+by~\eqref{eq:gates}. For $j=i+1$ take $t=a_i+1.34D_i$.
+Scan the cube $\|x-x_i\|_\infty\le4\theta D_j$ with mesh $W_j/1000$.
+Here and throughout, each interval is divided into the fewest equal
+parts of length at most the mesh, including both endpoints. Retain
+precisely the grid points with
+\begin{equation}\label{eq:test}
+ \nabla_x\Psi=0,\qquad D_j/10\le\Psi\le2D_j.
+\end{equation}
+If none pass, set $n=i$ and stop this loop. Otherwise choose a maximizer
+$x_j$ of $\Psi$ among the retained points and continue with
+\begin{equation}\label{eq:recover}
+ a_j=t-\tfrac12\big[\Psi(t,x_j)-\delta_{D_j}D_j\big].
+\end{equation}
+Break all ties by a fixed lexicographic rule. Thus the information
+carried to the next scan consists of one exact start and one approximate
+position. The actual duration $d_j$ is still unknown.
+
+\newpage
+\section{Why the scan reads the next start exactly}
+Since $a_i+0.72D_i\le s_{n+1}\le0.95T$ and $D_i=o(T)$, the scan
+time $t$ is below $T$. It exceeds $a_i+D_i+g_i+C_0H_i$, so all
+platforms through child $i$ have expired, including their descendants.
+If $i=n$, then $t>s_{n+1}$ and there are no active platforms. In this
+case $A=A_0=\delta T+2t$. The transverse gradient of $A_0S(Z/A_0)$
+vanishes only at the center or where $Z\ge3A_0/2$. The corresponding
+values are $0$ and $A_0>2D_j$, so the scan correctly stops.
+
+For $i<n$, equations~\eqref{eq:clock} and~\eqref{eq:sep} give
+\[
+ u_j=\frac{1.34D_i-d_i-3g_i/2}{D_j}-\frac{\delta}{2}
+ \in[0.30,0.65].
+\]
+Thus $t$ lies inside the next core. No later stage has begun. Only the
+platform of child $j$ and those of its descendants can be active.
+The core box has half-width $w_j\in[W_j/4,W_j]$ because
+$h_{D_j}(u_j)\ge u_j^{3/5}$ here.
+
+\term{A shell of constant height}
+On the union of the two boxes translated by $P_j(t)$ the platform is at
+full height. All other deductions are nonnegative, so
+\[
+ \Psi\le A\le A_0-\Delta_j
+ =\delta_{D_j}D_j+2(t-a_j)=:A_*\in[D_j/10,2D_j].
+\]
+On the shell $0.6w_j\le\|x-P_j(t)\|_\infty\le0.8w_j$, containment
+excludes every descendant and gives $Z\ge(0.35w_j)^2>3A_0/2$ by
+\eqref{eq:sep}. Thus $\Psi=A_*$ and $\nabla_x\Psi=0$. The scan covers
+this shell since
+\[
+ \|P_j(t)-x_i\|_\infty
+ \le\theta D_i+(g_i+g_j)/8+\theta D_j/3\le2\theta D_j
+\]
+by~\eqref{eq:gates}. A nearest grid point to $P_j(t)+0.7w_je_1$
+is within $W_j/2000<w_j/10$ in infinity norm, hence passes the test.
+
+\term{Excluding larger values}
+Outside both boxes, $Z\ge(0.75w_j)^2>3A_0/2$ and there are no active
+descendants. Hence $\Psi=A=A_0-\Delta_j+\Delta_j S(J_j/\Delta_j)$.
+If $J_j\ge3\Delta_j/2$ the value is too large to pass. Otherwise
+$S'>0$, and $M_0$ has positive partial derivatives $q^2/(p+q)^2$
+and $p^2/(p+q)^2$ since $p,q>0$. Each coordinate projection of one
+box meets that of the other. In particular the wing starts as a point,
+and its lower face stays at or below $W_j$ once $w_j=W_j$. Thus the
+two projection residuals never have opposite nonzero signs in any
+coordinate. As the gradients of $p,q$ are twice these residuals,
+$\nabla_x\Psi\ne0$.
+
+Every retained maximizer therefore has value $A_*$, proving
+\eqref{eq:recover}. Its position satisfies
+\[
+ \|x_j-M_j\|_\infty\le\max(Y_j,W_j+H_j)+\theta D_j/3\le\theta D_j.
+\]
+This reestablishes the hypothesis for the next scan.
+
+\newpage
+\section{Finding the last upward segment}
+Write $D=D_n$, $W=W_n$, $Y=Y_n$, $H=H_n$ and $g=g_n$ for the
+remainder of the proof. Repeat the scan at $t=a_n+0.60D$, centered at
+$x_n$ with radius $4\theta D$ and mesh $W/1000$, using $j=n$ in
+\eqref{eq:test}. The time lies in the last core with $P_n=M_n$.
+When $n>1$ it exceeds $a_{n-1}$ by at least $0.72D_{n-1}+0.60D$,
+so all earlier platforms have expired. The same shell and exterior
+arguments give a retained point $\widehat x$ with
+\[
+ \|\widehat x_y-M_{n,y}\|_\infty\le Y,\qquad
+ |\widehat x_z-M_{n,z}|\le W+H .
+\]
+
+\term{The outgoing curve}
+By~\cite[\S4]{main} the last child has exit displacement
+$(u_f,v_f)$ of infinity norm at most $W/100$. Set
+\[
+ y_*=(Y/W)u_f,\quad t_*=f_n+3g/4+gv_f/(16W),\quad
+ \chi(t)=\eta\!\left(\frac{t-f_n-9g/8}{3g/8}\right).
+\]
+Thus $\|y_*\|_\infty\le Y/100$ and $|t_*-f_n-3g/4|\le g/1600$.
+Until $f_n+g/2$ in this stage, $C_z\le M_{n,z}+W$ once $P_n=M_n$,
+by containment and the initial rise to the wing. For
+$f_n+g/2\le t\le f_n+3g/2$,
+\begin{equation}\label{eq:return}
+ C(t)=(1-\chi(t))\big[M_n+(y_*,W+p_H(t-t_*))\big]+\chi(t)c .
+\end{equation}
+
+\term{A horizontal section}
+Fix $z=\widehat x_z+5W$ and scan a grid of mesh $H/100$ in $(t,y)$
+in increasing time order over
+\[
+ a_n+0.72D\le t\le a_n+D+g,\qquad \|y-\widehat x_y\|_\infty\le3Y .
+\]
+We have $2W\le z-M_{n,z}-W\le6W$. Both boxes end at or below
+$M_{n,z}+W+H$, so $J_n\ge10^{-6}(2W-H)^2/2>3\Delta_n/2$.
+No descendant can be active. Earlier platforms have expired.
+Throughout $[a_n,T]$ we have $A_0\ge H^2$ by $2a_n\ge1.44\bar s_n$.
+Thus on the grid, with $x=(y,z)$,
+\begin{equation}\label{eq:center}
+ \Psi\le H^2/4\quad\Longleftrightarrow\quad\|x-C(t)\|\le H/2,\qquad
+ C(t)=x-\nabla_x\Psi/2\ \text{on a hit}.
+\end{equation}
+Indeed the threshold lies strictly below $A/2$.
+
+The upper time limit is below $T$ by $a_n+0.72D\le0.95T$ and
+$D=o(T)$. The grid covers $t=t_*+z-M_{n,z}-W$ and $y=M_{n,y}+y_*$ since
+$6W=o(g)$ and $f_n\le a_n+D$. Here and at the nearest grid point,
+$\chi=0$ and $p_H$ is linear. The nearest point therefore hits, with
+error at most $\sqrt5 H/100$. The first hit at time $t_0$ is no later
+than this grid point, hence precedes the return. Its height satisfies
+$C_z(t_0)\ge z-H/2>M_{n,z}+W+H$. This forces $t_0>f_n+g/2$ and
+$t_0-t_*>H$. We obtain $t_0-t_*\le7W$ and the known line
+\begin{equation}\label{eq:line}
+ x(t)=C(t_0)+(t-t_0)e_5=M_n+(y_*,W+t-t_*),
+\end{equation}
+where $e_5$ points along $z$. Only the left expression is needed.
+
+\newpage
+\section{Two directions determine the final gate}
+Continue to query on the line~\eqref{eq:line} during the interval
+\[
+ I=[t_0+g/4,\ t_0+0.55g].
+\]
+Since $|t_*-f_n-3g/4|\le g/1600$ and $0<t_0-t_*\le7W=o(g)$,
+$I$ lies inside the range of~\eqref{eq:return}. At the left endpoint
+$\chi=0$ and at the right endpoint $\chi>1/4$, since the argument of
+$\eta$ there is at least $(1.30-1/1600-9/8)/(3/8)>0.46$. On $I$
+we have $p_H(t-t_*)=t-t_*$, so
+\begin{equation}\label{eq:dir}
+ C(t)-x(t)=\chi(t)(c-x(t)).
+\end{equation}
+The height of $x(t)$ exceeds the top of both boxes by at least
+$g/4-H>g/5$. Thus all these queries again have $A=A_0\ge H^2$.
+
+\term{Finding two nonzero directions}
+On $I$,
+\[
+ g/5\le\|c-x(t)\|\le2g .
+\]
+The lower bound follows from the $z$ coordinate in~\eqref{eq:gates}.
+For the upper bound use
+$\|c-M_n\|_\infty\le(g_n+g_{n+1})/8$,
+$\|y_*\|_\infty\le Y/100$ and $W+t-t_*\le0.55g+8W$.
+Since $|\chi'|\le4/g$ and $\|x'\|=1$, the distance
+$d(t)=\|C(t)-x(t)\|$ is $9$-Lipschitz by~\eqref{eq:dir}.
+It starts at zero and ends above $g/20>H/8$.
+
+Test $d(t)\le H/8$ by $\Psi(t,x(t))\le H^2/64$, as in
+\eqref{eq:center}. Bisect $I$, keeping one passing endpoint and
+one failing endpoint, until the two times $t_1,t_2$ differ by at most
+$H/1000$. This takes $O(\log T)$ queries and requires no monotonicity.
+The Lipschitz bound gives
+\[
+ 0<H/8-9H/1000<d(t_j)\le H/8+9H/1000<H/2,\qquad j=1,2 .
+\]
+Thus we recover both $C(t_j)$ by~\eqref{eq:center}. The lines through
+$x(t_j)$ and $C(t_j)$ both contain $c$ by~\eqref{eq:dir}. If they
+coincided, their direction would be $e_5$, since the two base points
+differ only in $z$. This contradicts
+\[
+ |(c-x(t))_{y_1}|\ge0.09g-Y/100>0.
+\]
+Their unique intersection gives $c$ exactly.
+
+\term{An exact stationary point}
+Take $t=T+r$ where $r\in(0,1/2)$ solves
+$p_1'(r)=9r^2-8r^3=1/2$. The polynomial increases from $0$ to $5/4$
+on $[0,1/2]$. Solve
+\[
+ 2(x-c)+\kappa x/\sqrt{1+\|x\|^2}=0 .
+\]
+For $c=0$ take $x=0$. Otherwise take $x=sc/\|c\|$ and invert the
+strictly increasing function $2s+\kappa s/\sqrt{1+s^2}$ at $2\|c\|$.
+Then $\|x-c\|\le\kappa/2$. Since $C=c$ and $A=A_0\ge2T$ here,
+$\Psi=Z$ in a neighborhood. Thus both derivatives vanish. Output
+$(t,x)$ for $F$ and $(t,x)/a_*$ for $f$.
+
+\newpage
+\section{Query count and scope}
+The cost of a scan at index $j$ is
+\[
+ O\big((\theta D_j/W_j)^5\big)
+ =O\big(\theta^5D_j/\theta_{D_j}^{10/3}\big)
+ =O(\theta^{5/3}D_j),
+\]
+by~\eqref{eq:list} and~\eqref{eq:sep}. The scans for successive children
+include a failed scan at $j=n+1$ and a fresh scan at $j=n$.
+The total is $O(T\theta^{5/3})$ because
+\[
+ 0.72\sum_{j=1}^n D_j\le s_{n+1}\le T,\qquad D_{n+1}\le T.
+\]
+The horizontal section uses four transverse coordinates and time.
+Its mesh is $H/100$, so its cost is
+\[
+ O(DY^4/H^5)
+ = O(D\theta^{5/3}/\sqrt{r_n})
+ = O(T\theta^{5/3}),
+\]
+using $r_n\asymp1$. The scale recovery and bisection together require
+only $O(\log T)$ additional queries. This proves
+Theorem~\ref{thm:main}, since $\theta^{5/3}=\Theta((\log\log T)^{-5/6})$.
+\hfill$\square$
+
+\term{A strategy valid on the entire class}
+At the normalization in Section~1, consider the class of differentiable
+$f\colon\R^6\to\R$ satisfying $\Lip(\nabla f)\le1$, $\inf f>-\infty$
+and $f(0)-\inf f\le1$. A strategy for this class can run the algorithm
+with a fixed query cap covering every realization at the given $\eps$.
+It aborts this attempt on incompatible data, an undefined operation
+or exhaustion of the cap. Before accepting a proposed output it makes
+one query to check that the gradient norm is at most $\eps$.
+
+On an aborted attempt or a failed check, start gradient descent from
+zero with unit steps. The smoothness inequality gives
+\[
+ f(v-\nabla f(v))\le f(v)-\tfrac12\|\nabla f(v)\|^2.
+\]
+Consequently the fallback finds an acceptable point in $O(\eps^{-2})$
+queries. On the constructed family it is never needed. Verification
+adds just one query there.
+
+\term{Consequence}
+Every distribution supported on these realizations with the same
+public coordinates and rules admits this deterministic cost bound.
+Changing only their probabilities cannot give a higher order of query
+complexity. The improved upper bound applies solely to this family.
+The worst-case cost guarantee of the combined strategy remains $O(\eps^{-2})$.
+
+\term{Contributions}
+Siyuan Li directed the project. AI agents developed the algorithm and
+proof and wrote this note. The key observations were to read the clock
+on a flat shell and to retain only a coarse estimate of each position.
+
+\begin{thebibliography}{1}
+\bibitem{main}
+Siyuan Li (project lead).
+\emph{A lower bound with log-log loss for randomized stationarity search
+in six dimensions}. Preprint, 30 December 2026.
+\end{thebibliography}
+\end{document}
