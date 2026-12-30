@@ -1,0 +1,748 @@
+% Standalone research note, 30 December 2026. Build as limits.tex.
+% SOURCE_DATE_EPOCH=1798616400, Tectonic 0.17.0+20260731
+% tectonic -C --untrusted -Z deterministic-mode limits.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=28mm,top=29mm,bottom=28mm,headheight=15pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,fancyhdr}
+\definecolor{sea}{HTML}{116768}
+\definecolor{ink}{HTML}{17324B}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  pdftitle={Sharp bounds for cumulative binary prediction error along a path in six dimensions},
+  pdfauthor={Siyuan Li (project lead), AI-generated research note},pdfdisplaydoctitle=true]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{Binary prediction along a path}}
+\fancyhead[R]{\small\color{sea}Research note \enspace 30 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\G}{\mathcal G}
+\newcommand{\V}{\mathcal V}
+\newcommand{\good}{\mathcal N}
+\newcommand{\up}[1]{\lceil #1\rceil_2}
+\newcommand{\down}[1]{\lfloor #1\rfloor_2}
+\newcommand{\I}{\mathbf 1}
+\newcommand{\term}[1]{\par\medskip\noindent{\color{ink}\textbf{#1.}}\enspace}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=9000
+\widowpenalty=9000
+\linespread{1.107}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\sffamily\color{sea}AI-GENERATED RESEARCH NOTE\hfill 30 December 2026}
+\par\vspace{3pt}\hrule\vspace{16pt}
+\noindent{\LARGE\bfseries\color{ink}Sharp bounds for cumulative binary prediction\\[2pt]
+error along a path in six dimensions\par}
+\vspace{10pt}
+\noindent{\color{ink}\textbf{Siyuan Li} (project lead)}\hfill
+{\small\color{sea}Preprint \enspace$\cdot$\enspace Not peer reviewed}
+\par\vspace{5pt}
+\begin{abstract}
+\noindent
+Some query lower bounds reveal a random path one prefix at a time.
+How well can a prefix predict even one bit about a fixed point?
+We study paths with a time coordinate and five transverse coordinates.
+At each scale the true bits must cover the path, and a bit far ahead
+must have posterior probability below one half. Even when prefixes
+are available only at a positive fraction of times in expectation,
+the worst conditional sum of future Bayes errors for a single bit is
+at least of order $(\log\log T)^{5/6}$ over a horizon $T$.
+The random-clock construction for stationarity search attains this
+order with at least $0.9T$ available times in expectation. This quantifies a limitation of a particular proof method.
+\end{abstract}
+
+\section{The prediction problem}\label{sec:model}
+Fix an integer horizon $T$. On the support of a finite probability law let $p(t)=(t,z(t))$, $z(t)\in\R^5$,
+for integers $0\le t\le T$, with $\|z(t+1)-z(t)\|_\infty\le V_0$.
+Write $|\cdot|$ for the infinity norm. A random set $\G\subseteq\{0,\ldots,T\}$ of
+\emph{good times} satisfies $\E|\G|\ge\delta T$, where $0<\delta\le1$
+is fixed. At each good $j$ there is a prefix. It gives the path through
+$j$, all earlier good flags and all earlier good prefixes. It may
+give extra information. Formally, the prefixes at $j$ partition the
+event $j\in\G$. Write $\Pr_j,\E_j$ for conditioning on any one of their
+positive-probability atoms.
+
+Put $N=\exp(\sqrt{\log T})$. For every power of two $A$ in
+$[\sqrt N,2\sqrt T]$ use the lattice
+\[
+ \Gamma_A=\{q=(x,y)\in c_0\sqrt A\,\mathbb Z^6\mid 0\le x\le T\}.
+\]
+There is an event $Y_{A,q}$ for every lattice point at every scale.
+On every outcome, for each $t$ and $A$ some $q$ with
+$|q-p(t)|\le C_0\sqrt A$ has $Y_{A,q}$ true.
+For each fixed pair $(A,q)$ put $\mu_j=\Pr_j(Y_{A,q})$ at good times.
+Assume on every good prefix that
+\begin{equation}\label{eq:future}
+ j<x-A/32\quad\Longrightarrow\quad\mu_j<1/2 .
+\end{equation}
+Let $K$ be the least number such that for every $(A,q)$ and every good prefix at $j$,
+\begin{equation}\label{eq:cost}
+ \E_j\!\sum_{\substack{r\in\G\\r\ge j}}\min\{\mu_r,1-\mu_r\}\le K .
+\end{equation}
+Each summand is the least possible error probability for predicting
+the bit from the prefix at $r$. The sum uses the same bit throughout.
+
+\newpage
+\begin{theorem}\label{thm:main}
+Fix $0<\delta\le1$ and $c_0,C_0,V_0>0$. For all sufficiently large $T$,
+\[
+                         K\gtrsim(\log\log T)^{5/6}.
+\]
+For some fixed $c_0,C_0,V_0$ and $\delta=0.9$ there are examples for
+every sufficiently large $T$ with $K\lesssim(\log\log T)^{5/6}$.
+In each realization, all the bits are sublevel tests of a single function with Lipschitz gradient.
+\end{theorem}
+Constants in $\lesssim$ may depend on the four fixed parameters.
+Logs are natural. For the lower bound we may increase $C_0,V_0$ to at least one.
+
+\term{Why this cost matters}
+A proof by simulation can assign a point a time $D$ by which its
+reply can be predicted correctly. If $D$ is integer valued, using
+the predicted reply to decide a bit costs at most $\E_j(D-j)_+$
+in~\eqref{eq:cost}, by counting good times before $D$. The guarantee
+need only hold on $\{D\le r\}$ at each good $r$. The predictor need
+not know whether that event holds.
+
+The query lower bound in~\cite[\S\S7--8]{main} uses such an estimate.
+The algorithm in~\cite[Theorem~1, p.~1]{comp} exploits the geometry of that particular
+family. Here the lower bound uses only the conditions in
+\S\ref{sec:model}. A general six-dimensional descent path need not have
+a time coordinate, and a bound on the chance of one early hit need
+not bound the sum in~\eqref{eq:cost}. Thus the theorem leaves open
+the query complexity of the full stationarity problem.
+
+\section{From errors to times of disclosure}\label{sec:rank}
+Let $\pi(w)=\#\{r\in\G\mid r<w\}$. For each $(A,q)$ label $q$ by the
+first good time $h=h_A(q)$ with $\mu_h\ge1/2$. If there is none,
+put $h=T+1$ when $Y=Y_{A,q}$ is true and $h=\infty$ otherwise.
+Every true bit has a finite label. False positives are harmless.
+Every finite label satisfies $h\ge x-A/32$ by~\eqref{eq:future}.
+At a good prefix we can tell if the label has already appeared and,
+if so, recover its time and its rank $\pi(h)$.
+
+\begin{lemma}\label{lem:labels}
+At every good prefix $j$,
+\begin{equation}\label{eq:rank}
+           \E_j\big[\I_{h<\infty}(\pi(h)-\pi(j))_+\big]\le2K ,
+\end{equation}
+with zero cost for an infinite label.
+\end{lemma}
+\begin{proof}
+For $j<h\le T$, split into the atoms where $h$ first occurs.
+The rank difference is known there, and the conditional probability
+of $Y$ is at least $1/2$. The fallback $h=T+1$ requires $Y$.
+Thus the left side is at most
+\[
+  2\E_j\!\left[\I_Y\sum_{\substack{r\in\G\\r\ge j}}\I_{h>r}\right].
+\]
+On each good atom at $r$ the indicator inside the sum is known.
+If it is one, then $\mu_r<1/2$. Conditional averaging and
+\eqref{eq:cost} prove the claim.
+\end{proof}
+
+\newpage
+\section{Sampling and testing labels}\label{sec:tests}
+We choose scales according to the lags between a time and nearby
+labels. A small lag makes a nearby label hard to predict from a short
+distance back. A large lag leaves room to test several labels in
+sequence. In both cases we count how many points could explain a rise
+in the ranks of labels.
+
+\term{A time with enough earlier prefixes}
+For the lower bound replace $K$ by $\max(K,1)$, since the claimed
+bound diverges. Put
+\[
+ k=\lfloor\tfrac14\log\log T\rfloor,\qquad s=k^{-1/2},
+ \qquad \rho=\delta/16 .
+\]
+We may assume $K\le k^{5/6}$, so $K^3s^5\le1$.
+Choose an independent uniform integer $t$ in
+$[\delta T/8,(1-\delta/8)T]$. Call $t$ eligible if $t\in\G$ and
+\begin{equation}\label{eq:dense}
+ \pi(t)-\pi(w)\ge\rho(t-w)-1\qquad(0\le w\le t,\ w\text{ integral}).
+\end{equation}
+For each outcome take the rightmost good time violating this test,
+choose a witnessing interval $[w,t]$, remove the violators in it and
+repeat. The intervals are disjoint. Each contains fewer good times
+than $\rho$ times its number of integers, counting the right endpoint.
+At most $\rho(T+1)$ good times violate the test. At most
+$\delta T/4+2$ times lie outside the sampling interval.
+Taking expectations gives $\Pr(t\text{ eligible})\gtrsim1$.
+
+\term{A test begun from the past}
+Fix $t$ and an integer length $L$ with $2L\le t$.
+Let $j_L$ be the first good time at or after $t-L$, if any.
+On eligibility $\pi(j_L)=\pi(t-L)$, so
+\begin{equation}\label{eq:start}
+ j_L\le t,\qquad \pi(t)-\pi(j_L)\ge\rho L-1 .
+\end{equation}
+Being $j_L$ is recognizable at that prefix. Use it to list a tuple
+of lattice points with their scales, and choose a weight $0\le J\le1$.
+Take $J=0$ and no tuple if $j_L$ does not exist.
+Require successive finite labels with ranks increasing by at least
+$a_1,\ldots,a_m>0$, starting from $\pi(j_L)$. All except the last
+must be good times. The expectation of $J$ times the pass indicator
+is at most
+\begin{equation}\label{eq:test}
+               \E[J]\prod_{\nu=1}^m(2K/a_\nu).
+\end{equation}
+If the last label must also be good, one may further charge the
+positive rank increment to one more point fixed at the start, with
+zero charge for an infinite end label. The bound for the weighted
+expected charge gains a factor $2K$.
+
+Indeed, apply~\eqref{eq:rank} and Markov's inequality at each
+successive good atom, splitting according to the actual label and
+prefix. Prior tests are known there. Sum over these disjoint atoms.
+For the extra charge use~\eqref{eq:rank} directly. The same argument
+allows a list of tuples by summation. Eligibility, the final rank
+$\pi(t)$ and the actual scales will only certify, outcome by outcome,
+that certain tests pass. We never condition on them in~\eqref{eq:test}.
+
+\newpage
+\section{Choosing scales from the path}\label{sec:scales}
+Write $\down{a},\up{a}$ for rounding $a>0$ down and up to powers
+of two, called dyadic numbers. Fix a dyadic constant $C\ge64/\rho$.
+Intervals of times below contain just their integer points.
+
+\term{Lattice paths}
+Put $\ell_A=\lfloor\sqrt A\rfloor$ and
+$w_A(u)=\ell_A\lfloor u/\ell_A\rfloor$. Within distance $C_0\sqrt A$
+of $p(w_A(u))$ take a point $Q_A(u)\in\Gamma_A$ with earliest finite
+label, breaking ties in a fixed order. Coverage supplies such a point.
+Write
+\[
+ \sigma_A(u)=\pi(h_A(Q_A(u))),\qquad
+ d_A(u)=(\pi(u)-\sigma_A(u))_+ .
+\]
+With $C_1=C_0+V_0$ we have
+\[
+ |Q_A(u)-p(u)|\le C_1\sqrt A,\qquad
+ d_A(u)\le A/32+C_1\sqrt A\le A/16.
+\]
+Join distinct points within $(2C_1+V_0)\sqrt A$ of one another.
+Every change of $Q_A$ traverses an edge of this bounded-degree graph.
+A fixed vertex participates in $O(1)$ changes. Indeed, changes occur
+only at multiples of $\ell_A$ and the first coordinate confines those
+changes to an interval of length $O(\sqrt A)$. We shall use this
+twice, to bound variation by charging both orientations of an edge,
+and to detect a net increase by charging only forward increments.
+
+\term{Lags cannot be too short}
+We will discard subsets of the eligible event of total probability
+$o(1)$. All bounds for these discarded events are unconditional.
+First require simultaneously for all dyadic $N\le A\le\sqrt T$ that
+\[
+                        d_A(t)\ge 2A^{0.624}.
+\]
+For $Y=\lceil2A^{0.624}\rceil$ start at $j_{CY}$.
+From $p(t-CY)$ the speed bound gives $O((Y/\sqrt A)^5)$ candidates
+for $Q_A(t)$, since its first coordinate is within $C_1\sqrt A$ of
+$t$. On failure, one candidate has a finite label whose rank exceeds
+the starting rank by at least $Y$, by~\eqref{eq:start}.
+Equation~\eqref{eq:test} bounds the probability by
+$O(KY^4/A^{5/2})=O(KA^{-0.004})$. The sum over $A$ is $o(1)$.
+
+\term{A decreasing sequence}
+On the remaining event set
+\begin{equation}\label{eq:chain}
+ A_0=\down{\sqrt T},\qquad A_{i+1}=\down{d_{A_i}(t)}
+                        \quad(0\le i\le k).
+\end{equation}
+For $A=A_i$ and $B=A_{i+1}$ this gives
+\[
+                 A^{0.624}\le B\le A/16,\qquad B\le d_A(t)<2B .
+\]
+The recursion stays above $N$, since
+$0.624^{k+1}\log A_0>\sqrt{\log T}$ for large $T$.
+The selection in~\eqref{eq:chain} refers to the final outcome.
+Whenever testing its consequences, we first fix the scale values
+and enumerate candidates using the indicated earlier prefix.
+
+\newpage
+\subsection{Separation and stability of the scales}\label{sec:stability}
+Consider five consecutive scales
+$R\to P\to A\to B\to D$. The next two arguments show why an
+earlier label at a larger scale can serve as a witness throughout
+a shorter interval.
+
+\term{Separation}
+For a fixed such tuple list $Q_D(t)$ at $j_{CP}$.
+There are $O((P/\sqrt D)^5)$ candidates. Given one of these, each
+larger-scale point at $t$ is among $O(1)$ candidates, by proximity
+to $p(t)$. The first four ranks fall short of $\pi(t)$ by amounts in
+\[
+                 [P,2P],\quad [A,2A],\quad [B,2B],\quad [D,2D],
+\]
+and the last rank is at least $\pi(t)-D/16$.
+The increments in~\eqref{eq:test} can be taken as
+\[
+                   P/2,\quad P/2,\quad A/2,\quad B/2,\quad D/2.
+\]
+Dropping the first one or two scales and
+starting at $j_{CA}$ or $j_{CB}$ gives the last two bounds below.
+The probability of each respective tuple occurring is at most a
+constant times
+\[
+        \frac{K^5P^3}{ABD^{7/2}},\qquad
+        \frac{K^4A^3}{BD^{7/2}},\qquad
+        \frac{K^3B^3}{D^{7/2}} .
+\]
+These shorter tests work for any consecutive four or three scales.
+With $a=3.003$ we may therefore require
+\begin{equation}\label{eq:sep}
+        ABD^{7/2}\le P^a,\qquad BD^{7/2}\le A^a,\qquad
+        D^{7/2}\le B^a .
+\end{equation}
+There are $O((\log T)^5)$ tuples and any violation costs
+$O(K^5 N^{-0.003})$ in probability. Thus
+$A_{i+1}\le A_i^{0.86}$ for $i\ge1$. Substituting lower bounds on
+$\log B$ and then $\log A$ from right to left gives
+\[
+         \log D\le\frac{2a^3}{7(a+1)^2}\log P<0.484\log P .
+\]
+
+\term{Stability}
+For $w\in[t-CD,t]$, $Q_P(t)$ lies within $O(\sqrt P)$ of $Q_A(w)$
+since $D=o(\sqrt P)$. Start at $j_{CA}$. Using the speed bound we can
+list $O((D+\sqrt A)A^2)$ possible vertices of the $A$ path, in a box
+of time width $O(D+\sqrt A)$ and transverse widths $O(A)$.
+Each has $O(1)$ adjacent vertices and $O(1)$ possible witnesses $Q_P(t)$.
+
+Cap the ranks at $\pi(t)$ and orient each change of unequal capped
+ranks from the smaller one. Its start has an uncapped rank at least
+$\pi(t)-CD-A/16$ and strictly below $\pi(t)$, hence a good label.
+The witness rank is in $[\pi(t)-2A,\pi(t)-A]$.
+Test the witness and start with increments $A/2,A/2$, then charge
+the edge by~\eqref{eq:test}. Capping can only decrease that charge.
+
+Let $Z$ denote the total variation of the capped ranks on this
+interval, set to zero unless the tuple occurs. Consequently
+\[
+ \E Z\lesssim (D+\sqrt A)A^2\,(K/A)^2 K= K^3(D+\sqrt A).
+\]
+Here we used the bounded multiplicity of changes at each vertex.
+Since $D\le B^{0.86}$ and $B\ge A^{0.624}$, Markov's inequality and
+the same union bound allow us to require variation at most $B/4$.
+Capping does not change $d_A(w)$ for $w\le t$. As $CD=o(B)$,
+we obtain simultaneously on all five-scale tuples
+\begin{equation}\label{eq:stab}
+      B/2\le d_A(w)\le3B\qquad(t-CD\le w\le t).
+\end{equation}
+
+\newpage
+\term{A starting rank}
+For every dyadic $S,A\in[\sqrt N,\sqrt T]$ also require
+\begin{equation}\label{eq:early}
+                     \sigma_A(t-CS)\le\pi(t)-8S .
+\end{equation}
+The prefix at $j_{CS}$ knows $p(w_A(t-CS))$, giving $O(1)$
+candidates. Failure needs a rank increment at least $S$, of
+probability $O(K/S)$ by~\eqref{eq:test}. The total loss is $o(1)$.
+Call the remaining event $\good$. We have $\Pr(\good)\gtrsim1$.
+
+\section{Predicting a short piece of the path}\label{sec:secant}
+At $j_L$ we know the affine predictor
+\[
+  f_L(u)=z(t-L)+(u-t+L)\frac{z(t-L)-z(t-2L)}{L}.
+\]
+Write $e_L(t)=L^{-1}\max_{t-L\le u\le t}|z(u)-f_L(u)|$.
+For dyadic integers $L$ with $2L\le t$ we have
+\begin{equation}\label{eq:squares}
+                         \E\sum_L e_L(t)^2\lesssim1 .
+\end{equation}
+This is a discrete form of the one-dimensional affine approximation
+estimate of Dorronsoro \cite{Dor,Orp}. Here is a direct proof.
+
+For each scalar coordinate $z$ extend constantly past the endpoints
+and set $D_r(u)=(z(u+r)-z(u))/r$,
+$\Delta_r(u)=D_r(u+r)-D_r(u)$. In $\ell^2(\mathbb Z)$,
+\[
+ \|\Delta_r\|_2^2=4(\|D_r\|_2^2-\|D_{2r}\|_2^2).
+\]
+Summing over dyadic integers $r$ gives at most $4V_0^2T$.
+Replacing $f_L$ by the chord on $[t-L,t]$ costs at most
+$|\Delta_L(t-2L)|$ in normalized error. Bisect that interval repeatedly.
+At level $j$ the largest normalized interpolation change is at most
+$2^{-j-2}$ times the maximum of $|\Delta_{L/2^{j+1}}|$ at the $2^j$
+left endpoints, until unit intervals are reached. Bound this maximum
+by the square root of the sum of squares. For each subinterval index
+the left endpoint translates with $t$, and the lengths are distinct
+as $L$ varies. Thus the $\ell^2(t,L)$ norm at level $j$ is
+$O(2^{-j/2}\sqrt T)$. Sum these norms, include all five coordinates
+and average over $t$ to get~\eqref{eq:squares}.
+
+\term{Counting candidates}
+Suppose $e_L(t)L\le r$, $r\ge\sqrt A$.
+For $u\in[t-l,t]$, $\sqrt A\le l\le L$, the points $Q_A(u)$
+are among
+\begin{equation}\label{eq:count}
+                        O(lr^5/A^3)
+\end{equation}
+candidates available at $j_L$ for fixed $r,l,A$. Indeed their first
+coordinates $x$ lie within $C_1\sqrt A$ of that interval and
+$|y-f_L(x)|=O(r)$ by the slope bound on $f_L$. Count $O(l/\sqrt A)$
+time slices and $O((r/\sqrt A)^5)$ points on each.
+
+\newpage
+\section{Two tests for each lag}\label{sec:balance}
+Fix $3\le i\le k$ and values $(P,A,B)$ for $(A_{i-1},A_i,A_{i+1})$.
+Let $E_0$ be $\good$ intersected with this choice. By~\eqref{eq:stab}
+on $A_{i-3},A_{i-2},P,A,B$, throughout $E_0$ we have
+\begin{equation}\label{eq:witness}
+ B\le d_A(t)<2B,\qquad
+ A/2\le d_P(w)\le3A\quad(t-CB\le w\le t).
+\end{equation}
+Write $\V_A(I)$ for the total variation of $d_A$ on $I$. To use
+the two witness scales together, we need $d_A$ to stay close to
+its final value over a short interval. On a longer interval we
+need only an upper bound for the lag. We quantify both requirements
+by a single random factor $V_i$ below.
+
+\term{Controlling variation}
+Use $L=CA$, $W\ge1$, and $\sqrt A\le l\le CB$.
+Let $J$ be an available weight at $j_L$. Then
+\begin{equation}\label{eq:var}
+ \E[J\I_{E_0}\I_{\{e_L(t)\le sW\}}\,\V_A([t-l,t])]
+   \lesssim \E[J]\,l(1+K^3s^5W^5).
+\end{equation}
+Indeed, cap the ranks at $\pi(t)$ as before. Their variation plus $l$
+bounds $\V_A$, since $\pi$ increases by at most one per step.
+Every oriented change has a witness $Q_P(w)$ at its starting vertex
+$Q_A(w)$, with $O(1)$ possibilities given the vertex.
+The witness rank lies in $[\pi(t)-4A,\pi(t)-A/2]$ and the starting
+rank is at least $\pi(t)-CB-A/16\ge\pi(t)-A/4$ since $B\le A^{0.86}$.
+Apply~\eqref{eq:test} with increments $A/4,A/4$ and then an edge
+charge. Multiply $O(K^3/A^2)$ by~\eqref{eq:count} with $r=sWL$
+and use bounded multiplicity to get~\eqref{eq:var}.
+
+On $\good$ set $W_i=\up{1+e_{CA_i}(t)/s}$.
+With $A,B$ now the actual scales, let $V_i\ge1$ be the smallest
+dyadic number $V$ satisfying
+\begin{equation}\label{eq:V}
+ \V_A([t-CB,t])\le2CVB,\qquad
+ \V_A([t-B/(32V),t])\le B/8 .
+\end{equation}
+Both conditions relax as $V$ grows. For $1\le V\le N^{0.01}$ the
+shorter length is still at least $\sqrt A$. Markov's inequality
+on each interval and $K^3s^5\le1$ give
+\begin{equation}\label{eq:tail}
+  \E[J\I_{E_0}\I_{\{V_i>V,\,W_i=W\}}]\lesssim \E[J]\, W^5/V .
+\end{equation}
+
+Use unit weight in~\eqref{eq:tail} and take $V=\down{N^{0.01}}$.
+Since $e_L(t)\lesssim1$, we have $W_i\lesssim s^{-1}$, and summing
+over $i,P,A,B,W$ costs only a power of $\log T$. We may restrict to
+\[
+ G=\good\cap\bigcap_{i=3}^k\{V_i\le N^{0.01}\},\qquad \Pr(G)\gtrsim1 .
+\]
+Fix dyadic $1\le V\le N^{0.01}$ and set $E=E_0\cap G\cap\{V_i=V\}$.
+In the next two tests $J$ is always chosen at the specified $j_L$.
+
+\newpage
+\subsection{Testing a short lag}
+Take $L=C^2VB$. On $G$ put
+$U_i=\up{1+e_{C^2V_iA_{i+1}}(t)/(sV_i)}$.
+We claim
+\begin{equation}\label{eq:short}
+ \E[J\I_E\I_{\{U_i=U\}}]
+ \lesssim \E[J]\, K^3s^5\,\frac{B^4}{KA^3}\,V^9U^5 .
+\end{equation}
+On $E$ the ranks along $Q_A$ on $[t-CB,t]$ are at least
+$\pi(t)-4CVB$, by~\eqref{eq:witness}, \eqref{eq:V} and the bound
+$CB$ on the change in $\pi$. The first rank is at most $\pi(t)-8B$
+by~\eqref{eq:early} and the last is at least $\pi(t)-2B$.
+After capping at $\pi(t)$ the sum of positive edge increments is
+at least $B$, since the difference of the endpoints alone is at
+least $6B$. Every contributing start has a good label with
+rank increment from $j_L$ at least $\rho L/2$ by~\eqref{eq:start}
+and $\rho C\ge64$.
+
+With $U_i=U$, equation~\eqref{eq:count} lists $O(B(sVUL)^5/A^3)$
+possible starts. Each has bounded degree and multiplicity. Testing
+the start and charging the edge gives expected cost
+$O(\E[J]K^2/L)$ per candidate. Dividing the total by $B$ gives
+\[
+ \E[J\I_E\I_{\{U_i=U\}}]\lesssim
+ \E[J]\,\frac{(sVUL)^5}{A^3}\frac{K^2}{L}
+ = C^8\E[J]\,K^2s^5\,\frac{B^4}{A^3}\,V^9U^5,
+\]
+as asserted.
+
+\subsection{Testing a long lag}
+Now use $L=CA$ and $S=B/(128CV)\ge\sqrt N$. We claim
+\begin{equation}\label{eq:long}
+ \E[J\I_E\I_{\{W_i=W\}}]
+ \lesssim \E[J]\, K^3s^5\,\frac{KA^3}{B^4}\,V^3W^5 .
+\end{equation}
+On $[t-CS,t]$ the lag $d_A$ differs from $d_A(t)$ by at most $B/8$.
+Thus each vertex $Q_S(w)$ has two nearby witnesses $Q_P(w),Q_A(w)$
+with ranks respectively in
+\[
+         [\pi(t)-4A,\pi(t)-A/2],\qquad [\pi(t)-3B,\pi(t)-B/2].
+\]
+The $S$ ranks are at least $\pi(t)-CS-S/16$.
+Their first and last values are at most $\pi(t)-8S$ and at least
+$\pi(t)-S$, respectively. As before the capped positive increments
+sum to at least $S$. Each of $O(S(sWL)^5/S^3)$ candidate starts
+has $O(1)$ possible witness pairs and neighbors. Test the two witnesses
+and the start with increments $A/4,A/4,B/4$, then charge the edge.
+As in the first test, divide the total charge by the required
+increase $S$. This gives
+\[
+ \E[J\I_E\I_{\{W_i=W\}}]\lesssim
+ \E[J]\,\frac{(sWL)^5}{S^3}\frac{K^4}{A^2B},
+\]
+which gives~\eqref{eq:long} on substituting $L$ and $S$. Each test
+allows the entire required increase to occur on a single edge.
+
+\newpage
+\section{Summing over unknown scales}\label{sec:sum}
+The factors $B^4/(KA^3)$ and $KA^3/B^4$ in the two tests are
+reciprocals. The difficulty is that the triple $(P,A,B)$ was fixed
+before each test. A direct sum over triples would lose a power of
+$\log T$. We instead predict a short list of initial scales, then
+charge a triple according to its departure from the balancing rule.
+
+\term{An early list}
+Put $H=\lfloor T^{0.05}\rfloor$. At $j_H$ we can list $O(1)$
+possibilities for $A_3$, including the true one on $G$.
+Indeed the lower bounds in~\eqref{eq:chain} give
+\[
+          A_1\gtrsim T^{0.30},\quad A_2\gtrsim T^{0.18},
+          \quad A_3\gtrsim T^{0.108}.
+\]
+Start with $A_0$. Given a possible $A_j$, $0\le j\le2$, enumerate
+the lattice points within $(C_1+V_0)\sqrt{A_j}$ of $p(t-H)$.
+This includes the true $Q_{A_j}(t)$ along the true chain since
+$H\le\sqrt{A_j}$. Its label has already appeared because its lag
+is at least $A_{j+1}>H$ and $\pi(t)-\pi(j_H)\le H$.
+For each already disclosed label of rank $b$ enumerate all dyadic
+roundings down of possible positive lags in
+\[
+                   [\pi(j_H)-b,\ \pi(j_H)+H-b].
+\]
+Keep scales from $T^{0.10}$ through $\sqrt T$. The interval has
+length $H$, so at most two such scales survive per label. Iterate
+three times. If $j_H$ is absent use the empty list.
+
+\term{Weights known at the start}
+For each list entry $x$ set
+\[
+            X_3(x)=x,\qquad X_{j+1}(x)=(K X_j(x)^3)^{1/4}.
+\]
+For $i\ge30$ and $(Y_{i-1},Y_i,Y_{i+1})=(P,A,B)$ put
+\begin{equation}\label{eq:weight}
+ J_i(P,A,B)=\max_{x\text{ on list}}
+       \prod_{j=i-1}^{i+1}\big(1+|\log(Y_j/X_j(x))|\big)^{-2},
+\end{equation}
+with empty maximum zero. Use only triples possible on $\good$.
+There $P\le T^{0.02}$ for $i\ge30$, since
+$A_{j+1}\le A_j^{0.86}$ for $j\ge1$.
+All test horizons $CA,C^2VB$ for these triples are at most $H$.
+Whenever $j_L$ exists, $j_H\le j_L$ and the list can be recovered.
+For $3\le i<30$ use the constant weight $(1+\log T)^{-3}$.
+
+For each $i$,
+\[
+ \sum_{P,A,B}J_i(P,A,B)\lesssim1 \qquad\text{pointwise}.
+\]
+Indeed, $\sum_{n\in\mathbb Z}(1+|n\log 2-u|)^{-2}$ is uniformly
+bounded in $u$. Apply this on each of the three dyadic coordinates
+and use the bounded list size. For the early indices there are only
+$O((\log T)^3)$ triples.
+If $j_L$ is missing use zero in the test, retaining the original
+$\E J_i$ as an upper bound on the right. Thus different horizons
+share the same summable weights.
+
+\newpage
+\subsection{Logarithmic moments}
+On $G$ let $\psi_i$ be $J_i$ evaluated at the actual triple and set
+\[
+       \lambda_i=\log\frac{A_{i+1}^4}{K A_i^3},\qquad
+       b_j=|\log(A_j/X_j(A_3))|\quad (j\ge3).
+\]
+Since $b_3=0$ and $b_{j+1}\le 3b_j/4+|\lambda_j|/4$,
+\begin{equation}\label{eq:deviation}
+ \sum_{j=3}^{k+1}b_j\le\sum_{i=3}^k|\lambda_i|,\qquad
+ \sum_{i=3}^k\log(1/\psi_i)\lesssim
+             k+\sum_{j=3}^{k+1}\log(1+b_j) .
+\end{equation}
+For the second bound use the true list entry in~\eqref{eq:weight}.
+The finitely many early steps cost $O(\log\log T)=O(k)$ in total.
+
+Only now take conditional averages $\E_G$ on $G$.
+The lengths $CA_i$ are distinct. For fixed $V_i=V$ the lengths
+$C^2V A_{i+1}$ are also distinct. From the definitions and
+$\log(1+x)\le1+x^2$ for $x\ge0$,
+\[
+ \sum_{i=3}^k(\log U_i+\log W_i)
+ \lesssim k+s^{-2}\left(1+\sum_{V=1,2,4,\ldots}V^{-2}\right)
+                     \sum_L e_L(t)^2 .
+\]
+By~\eqref{eq:squares}, $s^{-2}=k$ and $\Pr(G)\gtrsim1$,
+the expectation under $\E_G$ is $O(k)$.
+
+Apply~\eqref{eq:tail}, \eqref{eq:short} and \eqref{eq:long} with
+weight $J_i$. For the first use threshold $V/2$ for $V_i=V>1$.
+Multiply the three bounds respectively by
+\[
+ V^{1/2}W^{-7},\qquad
+ \frac{KA^3}{B^4}V^{-12}U^{-7},\qquad
+ \frac{B^4}{KA^3}V^{-12}W^{-7}.
+\]
+Sum each over its triples and its dyadic parameters $V,W$ or $V,U$.
+The right sides are summable since the remaining powers of $V$ are
+$-1/2,-3,-9$ and those of $W$ or $U$ are $-2$.
+Including $V_i=1$ directly in the first bound gives
+\begin{align*}
+ \E_G[\psi_i V_i^{1/2}W_i^{-7}]&\lesssim1,\\
+ \E_G[\psi_i V_i^{-12}(e^{-\lambda_i}U_i^{-7}
+            +e^{\lambda_i}W_i^{-7})]&\lesssim K^3s^5 .
+\end{align*}
+The parentheses dominate $e^{|\lambda_i|}(U_iW_i)^{-7}$.
+Jensen's inequality for $\log$ in the first bound controls
+$\E_G\log V_i$ by
+\[
+ \tfrac12\E_G\log V_i
+ \le O(1)+\E_G\big[\log(1/\psi_i)+7\log W_i\big].
+\]
+Use Jensen again for the second bound and substitute to get
+\[
+ \E_G|\lambda_i|+\log(1/(K^3s^5))
+ \lesssim 1+\E_G[\log(1/\psi_i)+\log U_i+\log W_i].
+\]
+Sum in $i$ and use~\eqref{eq:deviation} with
+$\log(1+x)\le C_\beta+\beta x$ for sufficiently small $\beta>0$.
+Absorbing at most half the sum of $\E_G|\lambda_i|$ gives
+$(k-2)\log(1/(K^3s^5))\lesssim k$.
+Thus $K^3s^5\gtrsim1$, proving the lower bound.
+
+\newpage
+\section{Attainment by the random-clock construction}\label{sec:upper}
+We use the finite law of~\cite[\S\S2--7]{main} at its original
+physical scale, with root length $M=2(T+1)$ in place of its $T$.
+We spell out the transfer since the counting grid used for the
+query lower bound in that paper has spacing growing with $T$.
+Here we need a positive fraction of all integer times.
+
+\term{A unit grid}
+The center $C_{\rm path}(u)\in\R^5$ of~\cite[\S4.1, p.~10]{main}
+has a uniform Euclidean speed bound $V_0\ge1$.
+Good markers in $[0,M/2]$ are as in~\cite[\S6, pp.~16--17]{main}.
+For uniform $v\in(0,1)$ the expected number of bad markers
+$b_j=v+j$, $0\le j\le T$, averaged over both $v$ and the input,
+is at most $M/100$ by Lemma~5 there. Fix $v$ with expected count at
+most $M/50$, avoiding the finitely many interval boundaries for all
+inputs. Keep the original law. Take the good $b_j$ as our good
+times $j$, with the very same prefixes. Then $\E|\G|\ge0.9T$.
+
+Put $z(j)=C_{\rm path}(b_j)$. Lemma~6 there gives earlier flags
+and good prefixes. The curve through $b_j$ is also known. Along
+the current address, earlier sibling subtrees are fully specified.
+The entries and the connections to the current child are determined
+by these data and the disclosed gates, including the perturbation
+of the current child. Continue down the address to the current leaf,
+where the curve equals the known frame. This recovers the path even
+at earlier bad times, using no extra conditioning.
+
+\term{Bits from one function}
+Use the potential $F$ and fixed $\kappa$ in~\cite[(23), p.~11]{main}.
+For $q=(x,y)$ in our strip put $u=v+x$ and take
+\[
+ U(x,y)=F(u,y)+M+v-\kappa\sqrt{1+\|y\|_2^2},\qquad
+ Y_{A,q}=\{U(x,y)\le -x+A/128\}.
+\]
+The formula for $U$ extends to all of $\R^6$ with uniformly Lipschitz
+gradient by Proposition~4 there. On the strip,
+\[
+ U(x,y)=-x+\Psi(\mathcal A,Z),\quad
+ Z=\|y-C_{\rm path}(u)\|_2^2,\quad
+ 0\le\Psi(\mathcal A,Z)\le\min(\mathcal A,Z),
+\]
+where $\mathcal A$ denotes the depth called $A$ in~\cite{main}.
+In particular $U(p(j))=-j$. Fix $C_0=1$ and
+$c_0=1/[128(1+V_0)]$. Round $j$ down to the time mesh and $z(j)$
+to the nearest transverse mesh point. The resulting $q$ lies in
+the strip, $|q-p(j)|\le\sqrt A$, and
+\[
+ \sqrt Z\le(\sqrt5/2+V_0)c_0\sqrt A,\qquad Z\le A/128.
+\]
+This proves coverage, including at $j=0,T$. The correction to $F$
+defines the bits only. The stationarity problem in~\cite{main}
+uses its original objective.
+
+\term{Release times}
+Let $R$ be the latest release among objects hit at $(u,y)$ in the
+table of~\cite[\S6.2, p.~18]{main}, or zero for no hit.
+Equation~(34) there uses $\max(b_j,R)$. Thus Proposition~8,
+equation~(35) on p.~19, gives on every good prefix
+\begin{equation}\label{eq:released}
+            \E_j(R-b_j)_+\le K_*,\qquad K_*=O((\log\log M)^{5/6}).
+\end{equation}
+
+\newpage
+\term{A low value requires a late release}
+On $Y_{A,q}$ we claim $R\ge u-A/128$ for sufficiently large $T$.
+Inside the well $Z\le3\mathcal A/2$ the curve is hit by
+\cite[(28)--(29), p.~13]{main}. The entries, outgoing connections and nonroot tails are released
+at or after their ends. The extended root tail is released at $M>u$.
+A leaf is released at its start, at most the fixed cutoff $X_*$
+earlier. Here $X_*\le A/128$.
+Outside the well $\Psi=\mathcal A\le A/128$. Without an active
+platform the depth is $\delta_M M+2u>A/128$, since
+$\delta_M\ge1/\log M$. For the deepest active platform $i$,
+equation~(26) of~\cite[p.~12]{main} gives
+$\mathcal A\ge2(u-a_i)$. Its envelope is hit and its release time
+is $a_i$, so $R\ge u-A/256$. This proves the claim. Consequently
+$j<x-A/32$ implies $\mu_j\le64K_*/A<1/2$ by~\eqref{eq:released}.
+
+\term{Counting errors}
+On any good prefix $r$ use the simulation in the proof of
+\cite[Lemma~7, p.~18]{main}. List the objects released strictly before
+$b_r$, omit unlisted platforms and use the computed depth in place
+of $\Psi$ if the curve piece is unlisted. This list uses only the
+current prefix, including at the first good time. When $R<b_r$,
+every omitted platform vanishes and an unlisted curve piece means
+the point is outside the well. The predicted value and bit are then
+exact, whether or not the predictor can detect this event.
+The Bayes error is at most the conditional error of this rule.
+Averaging over good atoms at each $r\ge j$, which recover the prefix
+at $j$, yields
+\[
+ \E_j\!\sum_{\substack{r\in\G\\r\ge j}}\min\{\mu_r,1-\mu_r\}
+ \le \E_j\!\sum_{\substack{r\in\G\\r\ge j}}\I_{\{R\ge b_r\}}
+ \le 1+\E_j(R-b_j)_+\le1+K_* .
+\]
+This proves the upper bound in Theorem~\ref{thm:main}.\hfill$\square$
+
+\term{Contributions and verification}
+Siyuan Li directed the project. AI agents working through OpenAI Codex
+developed the arguments, wrote this note and performed internal checks.
+The work awaits independent human verification and peer review.
+No claim of priority is made.
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{main}
+Siyuan Li (project lead).
+\href{https://github.com/SatoriYoukai/six-dimensional-stationarity/blob/28b7f70ea3b9f8b6bc815c06fc2d7e468d9b6ecb/main.pdf}{\emph{A lower bound with log-log loss for randomized stationarity search
+in six dimensions}}. Preprint, 30 December 2026, v1.
+\bibitem{comp}
+Siyuan Li (project lead).
+\href{https://github.com/SatoriYoukai/six-dimensional-stationarity/blob/28b7f70ea3b9f8b6bc815c06fc2d7e468d9b6ecb/companion.pdf}{\emph{A matching algorithm for the random-clock family in six dimensions}}.
+Companion note, 30 December 2026, v1.
+\bibitem{Dor}
+Jos\'e R. Dorronsoro.
+\href{https://doi.org/10.1090/S0002-9939-1985-0796440-3}{\emph{A characterization of potential spaces}}.
+Proc. Amer. Math. Soc. 95 (1985), 21--31.
+\bibitem{Orp}
+Tuomas Orponen.
+\href{https://arxiv.org/abs/1811.01702v2}{\emph{An integralgeometric approach to Dorronsoro estimates}}.
+arXiv:1811.01702v2, 2018, Theorem~1.1.
+\end{thebibliography}
+\end{document}
