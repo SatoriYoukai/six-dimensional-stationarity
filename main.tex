@@ -1,0 +1,1493 @@
+% Standalone research note, 30 December 2026. No external figure or bibliography files.
+\documentclass[11pt,a4paper]{article}
+\usepackage[hmargin=28mm,top=29mm,bottom=28mm,headheight=15pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,fancyhdr}
+\definecolor{sea}{HTML}{116768}
+\definecolor{ink}{HTML}{17324B}
+\definecolor{rust}{HTML}{9C4724}
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  pdftitle={A lower bound with log-log loss for randomized stationarity search in six dimensions},
+  pdfauthor={Siyuan Li (project lead), AI-generated research note},pdfdisplaydoctitle=true]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{Stationarity in six dimensions}}
+\fancyhead[R]{\small\color{sea}Research note \enspace 30 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\Dcal}{\mathcal D}
+\newcommand{\Fil}{\mathcal F}
+\newcommand{\Env}{\mathcal E}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\term}[1]{\par\medskip\noindent{\color{ink}\textbf{#1.}}\enspace}
+\newcommand{\step}[1]{\par\smallskip\noindent{\color{sea}\textit{#1.}}\enspace}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=9000
+\widowpenalty=9000
+\linespread{1.09}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\sffamily\color{sea}AI-GENERATED RESEARCH NOTE\hfill 30 December 2026}
+\par\vspace{3pt}\hrule\vspace{16pt}
+\noindent{\LARGE\bfseries\color{ink}A lower bound with log-log loss for randomized\\[2pt]
+stationarity search in six dimensions\par}
+\vspace{10pt}
+\noindent{\color{ink}\textbf{Siyuan Li} (project lead)}\hfill
+{\small\color{sea}Preprint \enspace$\cdot$\enspace Not peer reviewed}
+\par\vspace{6pt}
+\begin{abstract}
+\noindent
+We prove a lower bound of order $\eps^{-2}/(\log\log(1/\eps))^{5/6}$
+for randomized algorithms seeking an $\eps$-stationary point on $\R^6$
+using exact function values and gradients. We assume unit bounds on
+the gradient Lipschitz constant and the initial optimality gap.
+Our finite family of functions has a narrow well along a random curve.
+A query can locate the region containing a piece of the curve while
+leaving its end time uncertain. The uncertainty persists even though
+the end time sets the schedule of subsequent pieces. We bound the
+expected progress of one query by combining a conditional time-window
+estimate with spatial dispersion, then simulate adaptive queries from
+partial information. The remaining iterated logarithm leaves the
+constant-factor optimality of gradient descent in dimension six unresolved.
+\end{abstract}
+
+\section{Model and result}\label{sec:main}
+Consider differentiable functions $f\colon\R^6\to\R$ such that
+\[
+ \Lip(\nabla f)\le1,\qquad \inf f>-\infty,\qquad f(0)-\inf f\le1 .
+\]
+Norms are Euclidean and matrix norms are induced unless indicated.
+Each oracle query at any $\xi\in\R^6$ returns $(f(\xi),\nabla f(\xi))$
+exactly. A strategy may use arbitrary functions of its finite history
+and an independent random seed to choose a query or to stop and output
+any point, including an unqueried point. Success means termination with
+an output $\xi$ satisfying $\|\nabla f(\xi)\|\le\eps$. On each input we
+require only the success indicator and the query count $Q_f$ to be
+measurable in the seed, with $Q_f=\infty$ on nontermination. Let
+$R(\eps)$ be the infimum of $\sup_f\E Q_f$ over strategies succeeding
+with probability at least $2/3$ on every input.
+
+\begin{theorem}\label{thm:main}
+There exist absolute constants $c,\eps_0>0$ such that, for $0<\eps\le\eps_0$,
+\[
+ R(\eps)\ \ge\ \frac{c\,\eps^{-2}}{(\log\log(1/\eps))^{5/6}} .
+\]
+\end{theorem}
+
+This is the whole-space model of Ou, Paudice and Wang \cite[\S1.1]{OPW}
+after translation. Their Theorem~4 bounds $R(\eps)$ between
+$c_6\eps^{-2}/\log^{\zeta_6}(e/\eps)$ for some $\zeta_6>0$ and
+$\lceil2\eps^{-2}\rceil$. They ask whether the logarithmic loss can be
+removed \cite[\S4, p.~65]{OPW}. Theorem~\ref{thm:main} reduces the loss
+to a fractional power of an iterated logarithm.
+
+\newpage
+\subsection*{How the proof works}
+Write a point as $(t,x)\in\R\times\R^5$. We use $t$ as a spatial
+coordinate called time. The algorithm can query times in any order.
+We first work at fixed gradient accuracy and initial gap $O(T)$ for a
+large real parameter $T$. A center curve $C(t)$ specifies a well.
+A platform is a local subtraction from the depth parameter of the well.
+Each platform covers a recursive piece of the curve, called a child.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}p{.18\linewidth}p{.36\linewidth}p{.41\linewidth}@{}}
+\toprule
+\textbf{Section}&\textbf{Construction or estimate}&\textbf{Role in the proof}\\
+\midrule
+\ref{sec:clocks}--\ref{sec:frames} &
+\raggedright Nominal lengths, random thresholds and moving frames &
+A child can end early. Future regions disperse while the speed stays bounded.\\
+\addlinespace
+\ref{sec:curve}--\ref{sec:analysis} &
+\raggedright A central box and a thin wing in each frame &
+The platform covers every allowed exit time. Small gradients force a hit near the root exit.\\
+\addlinespace
+\ref{sec:prefix} &
+\raggedright Release times for platforms and pieces of the curve &
+One can reconstruct exact replies from a later prefix even when a platform outlives its child.\\
+\addlinespace
+\ref{sec:progress}--\ref{sec:count} &
+\raggedright A time window for the current exit and a grid of counting positions &
+We bound progress for one point and transfer the bound to adaptive queries by simulation.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The key estimate concerns a query aimed at the exit of a child whose
+platform is already known. If the remaining interval of possible
+stopping thresholds has length $J$ and the outgoing connection has
+duration of order $g$, the query can advance by $O(J+g)$. Its time lies
+in that connection with probability $O(g/(J+g))$. The product is $O(g)$.
+The spatial estimate then cancels this last factor. We prove the
+estimate without assuming independence of the realized exit location
+and duration.
+
+\term{Relation to earlier work}
+We adapt the exit encoding, dyadic tents and finite sampling of
+\cite[\S\S3.2.5--3.2.6, (25) and (28)--(30)]{OPW}. Zhou, Liu and Suzuki
+\cite[\S\S4--5, Appendices C--D]{ZLS} use a time tree, a global potential
+and a simulation of candidate queries. For Lipschitz gradients their
+Theorem~7 gives a quadratic lower bound in dimensions $d\ge7$ in the
+fixed-budget model of their \S3, with success probability $1/2$ and
+the strict test $\|\nabla f\|<\eps$.
+
+Sun and Bao study a box with an exact second-order oracle
+\cite[Theorem~2.8]{SB}. Their Lemma~3.4 and Appendix~B.1 fix one test
+on a whole prefix class. Appendix~B.4 bounds excess by block and
+shortens the prefix to keep an exit random. Their recursive construction
+\cite[Appendices E.4--E.6, especially pp.~78--81 and 87--88]{SB}
+already combines time windows with spatial dispersion for future blocks.
+Their current prefix includes the child's start and the child duration
+is prescribed. Here the current child's stopping threshold remains
+hidden. It determines how many subtrees run and shifts later starts.
+We prove all needed estimates below.
+
+\newpage
+\section{Two schedules on a finite tree}\label{sec:clocks}
+
+\term{Conventions}
+All logarithms are natural. The root has nominal length $T$ and starts
+at zero. Put $m=\log\log T$. We take a small absolute $c_*>0$, then a
+large absolute cutoff $X_*$, then $T$ sufficiently large. Constants in
+$\lesssim$ and $\asymp$ are absolute. A relation $U\ll V$ between scales
+means that $U/V$ can be made uniformly as small as required by these
+choices. In estimates involving a positive power of $X$ against fixed
+powers of $\log X$, increasing $X_*$ suffices.
+
+At a node of nominal length $X$ set
+\begin{equation}\label{eq:scales}
+ \delta_X=\frac{c_*}{m}+\frac1{\log X},\qquad
+ \theta_X=\sqrt{\delta_X},\qquad B_X=\theta_X^{2/3}X^{4/5}.
+\end{equation}
+Use $\delta=\delta_X$ and $\theta=\theta_X$ locally. A node with $X<X_*$
+is a leaf. At every other node define the following deterministic list
+of possible stages, with $\bar s_1=0$,
+\begin{equation}\label{eq:list}
+\begin{aligned}
+ D_0&=\theta^{-5/12}X^{3/4},&
+ z_i&=\bar s_i/X,& r_i&=\delta+z_i,\\
+ D_i&=D_0\sqrt{r_i},&
+ g_i&=\delta D_i,& \bar s_{i+1}&=\bar s_i+D_i+2g_i,\\
+ H&=\sqrt X,& H_i&=H\sqrt{r_i},& W_i&=B_{D_i},\\
+ Y_i^4&=\theta^{5/3}H^5r_i^2 .
+\end{aligned}
+\end{equation}
+Stop at the first $M$ with $\bar s_{M+1}\ge2X$. Include the parameters
+at $M+1$ for a possible final gate. Prepare a potential subtree of nominal
+length $D_i$ for each $1\le i\le M$. Only an initial part of the list
+will be used. The symbols $D_0,H$ are reference scales for this node.
+In particular, zero is never a child index.
+
+\term{Scale comparisons}
+We have $z_i\le 2+o(1)$, $\theta^2\le r_i\le3$ and
+$\theta^{-1}\le\sqrt{\log X}$. Uniformly over the list,
+\[
+ X^{7/10}\le D_i\le X^{4/5},\qquad
+ \delta_X\le\delta_{D_i}\le(10/7)\delta_X,\qquad D_{i+1}/D_i=1+o(1)
+\]
+where the last ratio is used when defined. Indeed
+$(r_{i+1}-r_i)/r_i=(1+2\delta)D_i/(Xr_i)=o(1)$.
+Thus all nodes have length at least $X_*^{7/10}$ and the potential
+tree is finite. The scales satisfy
+\begin{equation}\label{eq:separation}
+ \sqrt{D_i}\ll H_i\le 2H,\qquad
+ H\ll\theta W_i\ll W_i\ll Y_i\ll g_i\ll B_X\theta\ll X .
+\end{equation}
+For instance the powers of $X$ in $W_i,Y_i,g_i,B_X$ are respectively
+$3/5,5/8,3/4,4/5$, up to logarithmic factors. Substitution gives the
+balances used for five-dimensional volumes and exit probabilities,
+\begin{equation}\label{eq:balance}
+\begin{aligned}
+ W_i^5&\asymp\theta^{10/3}D_i^4
+       =\theta^{5/3}X^3r_i^2=Y_i^4H,\\
+ \frac{D_iW_i^5}{(\theta D_i)^5}&\asymp\theta^{-5/3},&
+ \frac{H_i^5}{Y_i^4}&=\theta^{-5/3}\sqrt{r_i}.
+\end{aligned}
+\end{equation}
+
+\newpage
+\subsection{Actual times and the stopping rule}\label{sec:actual}
+Write $N_0=\lceil T^3\rceil$. At every potential nonleaf draw $L_X$
+uniformly from the midpoints of the $N_0$ equal subintervals of
+$[0.72X,0.90X]$. Every occurrence is indexed by the node, even for
+equal lengths. These variables, called the clocks, are independent of
+one another and of the spatial data below.
+
+A leaf has actual duration $X$. Given the actual durations $d_i$ of the
+potential children, a nonleaf with actual start $a$ has
+\begin{equation}\label{eq:times}
+ s_1=a,\quad a_i=s_i+g_i/2,\quad f_i=a_i+d_i,\quad s_{i+1}=f_i+3g_i/2 .
+\end{equation}
+Use the first $n$ children, where
+\begin{equation}\label{eq:stop}
+ n=\min\{i\ge1:s_{i+1}\ge a+L_X\},\qquad e_X=s_{n+1}+3D_0.
+\end{equation}
+The actual duration is $e_X-a$. For a leaf put $e_X=a+X$.
+Durations can be found from the bottom up since only time differences
+enter the stopping rule. Starts are then assigned from the root down.
+Call $[a,e_X)$ the core of the node and $[s_i,s_{i+1})$ its $i$th stage.
+All time partitions use left-closed, right-open pieces. Values and
+first derivatives at joins will agree.
+
+\begin{center}
+\small
+\setlength{\unitlength}{1pt}
+\begin{picture}(425,90)
+\put(2,74){\makebox(65,11)[l]{\color{ink}Stage $i$}}
+\put(74,79){\color{sea}\line(1,0){270}}
+\put(74,75){\color{sea}\line(0,1){8}}
+\put(115,75){\color{sea}\line(0,1){8}}
+\put(258,75){\color{sea}\line(0,1){8}}
+\put(344,75){\color{sea}\line(0,1){8}}
+\put(74,84){\makebox(0,9){$s_i$}}
+\put(115,84){\makebox(0,9){$a_i$}}
+\put(258,84){\makebox(0,9){$f_i$}}
+\put(344,84){\makebox(0,9){$s_{i+1}$}}
+\put(74,59){\makebox(41,12){entry}}
+\put(115,59){\makebox(143,12){child core, length $d_i$}}
+\put(258,59){\makebox(86,12){connection}}
+\put(344,59){\makebox(79,12){next stage}}
+\put(2,34){\makebox(65,11)[l]{\color{ink}Platform $i$}}
+\put(94,39){\color{rust}\line(1,0){306}}
+\put(94,35){\color{rust}\line(0,1){8}}
+\put(400,35){\color{rust}\line(0,1){8}}
+\put(94,17){\makebox(0,12){$\ell_i=a_i-g_i/4$}}
+\put(400,17){\makebox(0,12)[r]{$b_i=a_i+D_i+g_i$}}
+\put(94,42){\makebox(306,12){zero time penalty}}
+\end{picture}
+\par\noindent\begin{minipage}{.95\linewidth}
+\small\textbf{Figure 1.} Two schedules, drawn schematically for an early exit.
+Changing $d_i$ shifts $f_i$ and every subsequent stage. The endpoints
+$\ell_i,b_i$ of the platform's time interval stay fixed given $a_i$.
+\end{minipage}
+\end{center}
+
+\term{Duration bounds}
+Inductively $0.72D_i\le d_i\le D_i$, so
+$0.72\bar s_i\le s_i-a\le\bar s_i$. This implies $n\le M$.
+A stage lasts less than $2D_0$, so the overshoot in \eqref{eq:stop}
+is at most $2D_0$. In particular, at every nonleaf,
+\begin{equation}\label{eq:duration}
+ 0\le e_X-a-L_X\le5D_0,\qquad 0.72X\le e_X-a\le0.95X .
+\end{equation}
+The final $3D_0$ ensure that even $[a_i,a_i+D_i]$ is inside the parent
+core. The root keeps its final gate up to $T$ and beyond.
+
+\term{Summing along a chain}
+Any chain of nested cores has $O(m)$ nodes. The numbers $1/\log X$
+decrease by a factor at most $4/5$ per step up the chain. Consequently
+\begin{equation}\label{eq:mass}
+ \sum_{\rm chain}\delta_X\lesssim c_*+1/\log X_*,
+ \qquad
+ \sum_{\rm used\ nonleaves}X\delta_X\lesssim T(c_*+1/\log X_*) .
+\end{equation}
+For the second estimate integrate the first one in time, using the
+lower bound in \eqref{eq:duration}.
+
+\newpage
+\section{Random gates and moving frames}\label{sec:frames}
+A gate specifies a displacement in $\R^5$, split into a nominal
+displacement $q_i$ and a smaller independent perturbation in $\xi_i$.
+The frame of a child will interpolate between two nominal displacements
+while keeping its own perturbation. This lets the frame move farther
+than the distance needed for the final connection.
+
+\term{Motion profile}
+Let $\eta(v)=3v^2-2v^3$ on $[0,1]$, extended by $0$ on the left and
+$1$ on the right. Set $h_X(u)=0$ for $u\le0$ and, for $u>0$, put
+\[
+ h_X(u)=\eta(u/\delta)
+      \big[(1-\eta(4u-1))u^{3/5}+\eta(4u-1)\big],\qquad
+ \rho_X(u)=\theta+(1-\theta)h_X(u).
+\]
+Use the same definition of $\rho_X$ for all real $u$. Both functions
+are nondecreasing and equal $1$ from $1/2$ on. We have
+\begin{equation}\label{eq:profile}
+\begin{aligned}
+ \rho_X(u)&\asymp\theta+u^{3/5}\qquad(0\le u\le3),\\
+ |h_X'(u)|&\lesssim(\delta+u_+)^{-2/5},&
+ |h_X''(u)|&\lesssim\delta^{-7/5},&
+ \int_{\R}|h_X'|^2&\lesssim1 ,
+\end{aligned}
+\end{equation}
+where $u_+=\max(u,0)$ and second derivative bounds are almost
+everywhere. On $(0,\delta)$ use $\delta^{3/5}\le\theta$ and differentiate
+$(3u^2/\delta^2-2u^3/\delta^3)u^{3/5}$. On $[\delta,1/4]$ differentiate
+$u^{3/5}$, and on $[1/4,1/2]$ both derivatives are bounded. In
+particular $h_X$ is $C^{1,1}$ and the square of the first derivative
+is controlled by an integrable power at zero.
+
+\term{The spatial law}
+Let $Q$ be the largest power of two at most $B_X/(\theta D_0)
+=\theta^{1/12}X^{1/20}$. For dyadic $r=1,2,4,\ldots,Q$ define
+\[
+ L_r^{\rm tent}(j)
+   =\sum_{\substack{k\ge0\\ kr<M}}(r-|j-(k+1)r|)_+\,\omega_{rk}.
+\]
+The vectors $\omega_{rk},\zeta_i$ have mutually independent coordinates
+uniform on the midpoints of $N_0$ equal parts of $[-1,1]$. Draw a fair
+sign $\sigma$ at each nonleaf. All draws at all nodes, including their
+clocks, are independent. Write $x=(y,z)\in\R^4\times\R$ and let $e_1$
+point along $y_1$. For a sufficiently small absolute $b_0>0$, set
+$q_1=\xi_1=0$ and, for $2\le i\le M+1$, take
+\begin{equation}\label{eq:gates}
+\begin{aligned}
+ q_i^0&=b_0\left[\theta D_i\sum_{r}r^{-1/2}L_r^{\rm tent}(i-1)
+       +B_X\rho_X(z_i)\frac{L_Q^{\rm tent}(i-1)}Q\right],\\
+ q_i&=q_i^0+\sigma(-1)^i\theta D_i e_1/10,\qquad
+ \xi_i=b_0g_i\zeta_i-\sigma(-1)^ig_i e_1/10 .
+\end{aligned}
+\end{equation}
+Set $q_1^0=0$ as well. All fields are sampled on the potential tree.
+The list of gates is fixed before any actual durations are used.
+
+\newpage
+\subsection{Displacements and velocity control}\label{sec:velocity}
+The height sum at scale $r$ is at most $r$, and the change in
+each coordinate of $L_r^{\rm tent}$ over one step is at most $2$.
+We can choose $b_0$ so that
+\begin{equation}\label{eq:steps}
+ \|q_i^0\|_\infty\le 2b_0 B_X\rho_X(z_i),\qquad
+ \|q_{i+1}^0-q_i^0\|\le\theta D_i/100,\qquad b_0\le10^{-3}.
+\end{equation}
+Indeed the first sum in brackets in \eqref{eq:gates} is
+$O(\theta D_0\sqrt Q)=o(B_X\theta)$ since $\theta\sqrt Q\to\infty$
+uniformly with $X_*$. With the weights held fixed the one-step change
+in brackets is $O(\theta D_i+B_X\rho_X(z_i)/Q)=O(\theta D_i)$, using
+$\sum_r r^{-1/2}\le4$ and $\rho_X(z_i)\lesssim\sqrt{r_i}$.
+Changing the weights costs at most
+$O(B_X(\log X)^c D_i/X)=o(\theta D_i)$ for an absolute $c$, by
+\eqref{eq:profile}, $r_i\ge1/\log X$ and
+$z_{i+1}-z_i=(1+2\delta)D_i/X$.
+
+Write $\Delta U_i=\xi_{i+1}-\xi_i$. The alternating terms give
+\begin{equation}\label{eq:stagger}
+ |(\Delta U_i)_{y_1}|\ge0.09g_i,\qquad
+ |(\Delta U_i)_z|\le0.01g_i,\qquad \|\Delta U_i\|\lesssim g_i .
+\end{equation}
+The sign of $(\Delta U_i)_{y_1}$ is $\sigma(-1)^i$, also the sign of
+$(q_{i+2}-q_{i+1})_{y_1}$ whenever that difference is defined.
+At $i=1$ the single alternating term in $\xi_2$ already suffices.
+These statements follow from \eqref{eq:steps} and $g_{i+1}/g_i=1+o(1)$.
+
+\term{Frames}
+Let $P(t)$ be the reference position of a node. It is defined for
+all real times and is identically zero at the root. At a nonleaf set
+\[
+ \lambda_X=\ind\!\left\{\sup_{a\le t\le a+X}\|P'(t)\|\le1\right\}.
+\]
+The switch uses the nominal interval, so it can be evaluated at entry.
+For each used child and for the final gate define
+\begin{equation}\label{eq:frames}
+\begin{aligned}
+ P_i(t)&=P(t)+\xi_i+\lambda_X\big[q_i+h_X(u_i)(q_{i+1}-q_i)\big],
+ &u_i&=(t-a_i)/D_i,\\
+ P_{n+1}(t)&=P(t)+\xi_{n+1}+\lambda_Xq_{n+1}.
+\end{aligned}
+\end{equation}
+In the outgoing interval $[f_i,s_{i+1}]$, $P_{i+1}-P_i=\Delta U_i$.
+The interpolation in $P_i$ is finished and the next one has yet to
+start. Crucially, $P_i$ uses no $\xi_{i+1}$.
+
+The raw velocity increment on the edge to child $i$ is
+\[
+ V_i(t)=D_i^{-1}h_X'(u_i)(q_{i+1}-q_i).
+\]
+The actual increment is $\lambda_X V_i$. Since
+$\|q_{i+1}-q_i\|\lesssim\theta D_i$, \eqref{eq:profile} yields
+\begin{equation}\label{eq:raw}
+ \sup_t\|V_i(t)\|\lesssim\theta^{1/5},\qquad
+ \|V_i'(t)\|\lesssim\theta^{-9/5}/D_i,\qquad
+ \int_{\R}\|V_i(t)\|^2\,dt\lesssim\delta_XD_i .
+\end{equation}
+
+\newpage
+\begin{lemma}\label{lem:speed}
+Every realized frame of nominal length $X$ satisfies
+\begin{equation}\label{eq:speed}
+ \sup_t\|P'(t)\|\le2,\qquad
+ \|P''(t)\|\lesssim (\log X)^{9/10}/X\quad\text{a.e.}
+\end{equation}
+Given all clocks, the expected length of the union of the cores of
+nonleaves with $\lambda_X=0$ is $O(T(c_*+1/\log X_*))$.
+\end{lemma}
+
+\begin{proof}
+Each $V_i$ vanishes outside $[a_i,a_i+D_i/2]$, inside the parent core.
+If its switch is on, the parent speed there is at most $1$ and the
+increment has size less than $1$. Otherwise the increment vanishes.
+Induction proves the speed bound on the whole line. For an edge ending
+at a node of length $Z$ the derivative estimate in \eqref{eq:raw} is
+$O((\log Z)^{9/10}/Z)$, since the parent length lies between
+$Z^{5/4}$ and $Z^{10/7}$. Going up the chain these bounds decrease
+at least geometrically. Their sum proves \eqref{eq:speed}, and the
+same derivative bound holds for the raw sum along a chain.
+
+Fix the clocks and a time $t$ in the root core. The nested cores
+containing $t$ form a deterministic chain. Its successive raw increments
+at $t$ are independent centered vectors. Centering uses the fair sign
+in \eqref{eq:gates}. Suppose the first switch that is off belongs to
+a node of nominal length $X$ with parent of length $Z$. The root switch
+is always on. The incoming raw sum has norm greater than $1$ somewhere
+in the node's nominal interval, because every preceding switch is on.
+Throughout that interval its oscillation is less than $1/2$. Indeed
+the last increment oscillates by at most $O(\theta_Z^{1/5})$, and the
+preceding sum by at most
+$O(X(\log Z)^{9/10}/Z)=o(1)$ since $X\le Z^{4/5}$. The point $t$
+belongs to the same nominal interval. Thus some raw partial sum at
+$t$ has norm greater than $1/2$.
+
+For independent centered vectors the probability of such a crossing
+is at most four times the sum of their expected squared norms.
+To see this, decompose by the first crossing. Given the increments up
+to the crossing, the expected squared norm of the final sum is at
+least $1/4$ by independence and centering of the remaining increments.
+The unconditioned second moment of the final sum is the sum of the
+individual second moments. Integrate in $t$ and apply \eqref{eq:raw}.
+At a node $\sum_{i=1}^n D_i\le X/0.72$, by disjointness of the actual
+child cores. The result follows from \eqref{eq:mass}.
+\end{proof}
+
+\term{Why the switch is useful}
+A uniform bound on the sum of the absolute speeds of all levels
+would require a smaller displacement per level. The switch bounds the
+speed for every function. The second-moment argument charges only
+$O(\delta_X)$ of the time at a node on average. We will give away
+all counting positions lost to a switch.
+
+\newpage
+\subsection{Conditional dispersion of later gates}\label{sec:spread}
+Fix all clocks, the ancestor data of a node, and the node's sign.
+For a current child $i$ reveal, at this node, precisely the tent
+coefficients with $kr<i$ and the perturbations through $\xi_i$.
+These determine $q_1,\dots,q_{i+1}$, since a tent starting at $i$ has
+height zero there. Assume $\lambda_X=1$.
+
+\begin{lemma}\label{lem:spread}
+For a later child $j=i+k\le n$, any time $t$, and any axis-parallel
+box $E\subset\R^5$ of side lengths at least $1$, the conditional
+probability satisfies
+\begin{equation}\label{eq:spread}
+ \Pr(P_j(t)\in E)\lesssim\frac{|E|}{d^5},\qquad
+ d=\begin{cases}
+ \theta D_j\rho_X(u_j),& k=1,\\
+ \theta D_j\sqrt k,&2\le k\le 2Q,\\
+ B_X\rho_X(z_j),&k>2Q .
+ \end{cases}
+\end{equation}
+Here $|E|$ is volume. For $n-i\ge2Q+1$, the displacement
+$P_{n+1}-P$ has in each coordinate an independent unrevealed variable
+with multiplier at least $c B_X$ in absolute value for an absolute
+$c>0$. In each case all other spatial variables may be held fixed
+except the five chosen scalar variables.
+\end{lemma}
+
+\begin{proof}
+For a grid variable in $[-1,1]$ with multiplier $a\ne0$ the probability
+of an interval of length $w$ is at most $w/(2|a|)+1/N_0$.
+All the multipliers used here are at most $T$ in absolute value for
+large $T$, by \eqref{eq:separation} and \eqref{eq:gates}.
+Thus for $w\ge1$ it suffices to find the asserted scale in each
+coordinate and multiply the five bounds.
+
+When $k=1$, choose between the new perturbation $\xi_j$ and the unit
+tent with peak at $j$ in $q_{j+1}$. The larger multiplier is at least
+$c\max(\theta^2D_j,h_X(u_j)\theta D_j)\gtrsim\theta D_j\rho_X(u_j)$.
+This includes $t<a_j$, before the frame has started to move.
+
+For $k\ge2$ take the endpoint of the interpolation carrying weight at
+least $1/2$. Its tent argument $l$ is $j-1$ or $j$. Put $h=l-i$, so
+$h\in\{k-1,k\}$. When $h<4$ take the unit tent at $l$.
+For $4\le h<2Q$ take a dyadic $r\in[h/4,h/2]$ and the peak nearest
+$l$ at that scale. Its height is at least $r/2$ and its starting
+index is at least $l-3r/2\ge i$ and less than $M$. This gives a
+multiplier $\gtrsim\theta D_j\sqrt k$. For $h\ge2Q$ use $r=Q$
+and the same nearest-peak argument. The extra term at $Q$ gives a
+multiplier $\gtrsim B_X\rho_X(z_j)$, also sufficient at $k=2Q$
+since $\theta\sqrt Q$ is large. All tent weights are nonnegative,
+so interpolation cannot cancel the chosen coefficient. The same
+argument at $l=n$ uses $\rho_X(z_{n+1})=1$ because
+$z_{n+1}\ge(s_{n+1}-a)/X\ge0.72$.
+\end{proof}
+
+\newpage
+\section{The core box, its wing and the center curve}\label{sec:curve}
+Each used child receives two boxes in the moving coordinates $x-P_i(t)$.
+The first accommodates its recursive construction. The second,
+a thin \emph{wing} along the top face, lets the curve spread in the
+four $y$ coordinates before moving in the $z$ direction. Both boxes
+are static relative to the frame by the earliest possible exit.
+
+\term{The boxes}
+Use $\ell_i=a_i-g_i/4$, $b_i=a_i+D_i+g_i$ and $u_i=(t-a_i)/D_i$.
+Define the closed boxes
+\begin{equation}\label{eq:boxes}
+\begin{aligned}
+ R_i(t)&=[-w_i,w_i]^5,\qquad
+ w_i=\begin{cases}
+  \theta_{D_i}W_i\,\eta(4(t-\ell_i)/g_i),&t<a_i,\\
+  W_i\rho_{D_i}(u_i),&t\ge a_i,
+ \end{cases}\\
+ L_i^{\rm wing}(t)&=[-wY_i,wY_i]^4\times[w(W_i-H_i),w(W_i+H_i)],
+ \qquad w=\eta(8u_i-4).
+\end{aligned}
+\end{equation}
+A box of zero width is a singleton. The core box reaches its final
+size at $u_i=1/2$. The wing then opens and is complete at $5/8$,
+before $u_i=d_i/D_i\ge0.72$. In every coordinate the two intervals
+intersect at all times. For $z$ this follows because the wing's
+lower endpoint is at most $W_i$ during and after opening.
+
+\term{The center}
+For a node with frame $P$ define the exit displacement to be zero at a
+leaf and $\lambda_X q_{n+1}+\xi_{n+1}$ otherwise. Its infinity norm is
+less than $B_X/100$ by \eqref{eq:separation} and \eqref{eq:steps}, taking
+$b_0$ small. Let $C(t)$ equal $P(t)$ on a leaf and $P_{n+1}(t)$ on
+the tail $[s_{n+1},e_X)$ of a nonleaf. Extend the root tail forever
+and put $C(t)=0$ for $t<0$.
+
+In stage $i$ set $C=P_i$ on $[s_i,a_i)$ and use child $i$ recursively
+on $[a_i,f_i)$. Its exit displacement is $(u_f,v_f)\in\R^4\times\R$,
+with each component bounded by $W_i/100$. For the outgoing interval
+define
+\begin{equation}\label{eq:leave}
+ \nu=\frac{t-f_i}{g_i},\quad
+ y_*=\frac{Y_i}{W_i}u_f,\quad
+ t_*=f_i+\frac{3g_i}{4}+\frac{g_iv_f}{16W_i},\quad
+ \chi=\eta\left(\frac{\nu-9/8}{3/8}\right).
+\end{equation}
+For $h>0$ let $p_h(v)=v\eta(v/h)$. It is zero for $v\le0$, equals $v$
+for $v\ge h$, and has $0\le p_h'\lesssim1$, $|p_h''|\lesssim1/h$.
+On $[f_i,s_{i+1}]$ set
+\begin{equation}\label{eq:connection}
+ C-P_i=
+ \begin{cases}
+ (u_f,v_f+(W_i-v_f)\eta(4\nu)),&0\le\nu\le1/4,\\[2pt]
+ ((1+(Y_i/W_i-1)\eta(4\nu-1))u_f,W_i),&1/4\le\nu\le1/2,\\[2pt]
+ (1-\chi)(y_*,W_i+p_{H_i}(t-t_*))+\chi\Delta U_i,
+       &1/2\le\nu\le3/2 .
+ \end{cases}
+\end{equation}
+The value $v_f$ sets the departure time $t_*$ within the connection.
+The actual end $f_i$ comes separately from the clocks.
+
+\newpage
+\subsection{Tracking the curve and the boxes}
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Interval in $\nu$}&\textbf{Motion relative to $P_i$}&\textbf{Information used}\\
+\midrule
+$[0,1/4]$ & Rise to $z=W_i$ & Child exit $(u_f,v_f)$\\
+$[1/4,1/2]$ & Expand from $u_f$ to $y_*$ & Four transverse coordinates\\
+$[1/2,\nu_*]$ & Wait at $(y_*,W_i)$ & $\nu_*=(t_*-f_i)/g_i$\\
+$[\nu_*,9/8]$ & Leave along $+z$ & Departure time from $v_f$\\
+$[9/8,3/2]$ & Join the next frame & Fresh perturbation $\xi_{i+1}$\\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{minipage}{.96\linewidth}
+\textbf{Figure 2.} Successive states of the outgoing connection.
+The platform geometry in this frame is unchanged throughout. The last
+two states can take the curve outside both boxes.
+\end{minipage}
+\end{center}
+
+\term{Joins and derivatives}
+At a core's left endpoint the curve equals its frame with matching
+first derivative, since $q_1=\xi_1=0$ and $h_X(0)=h_X'(0)=0$.
+At its right endpoint the displacement from the frame is the exit
+displacement, with zero relative derivative. This holds by induction
+from the leaves. In \eqref{eq:connection} the interpolation weights
+have zero endpoint derivatives, $11/16\le\nu_*\le13/16$ and
+$P_{i+1}-P_i=\Delta U_i$ throughout the connection. Thus all values
+and first derivatives match, including at $t=0$.
+
+Every interpolation in the connection has length comparable to $g_i$
+and joins positions at distance $O(g_i)$, by \eqref{eq:stagger} and
+\eqref{eq:separation}. The moving endpoint involving $p_{H_i}$ has
+bounded relative speed and acceleration $O(1/H_i)$. Differentiating
+\eqref{eq:connection} and using \eqref{eq:speed} gives a uniform speed
+bound and the following acceleration bounds almost everywhere,
+\begin{equation}\label{eq:acc}
+ \|C''(t)\|\lesssim
+ \begin{cases}
+  1/H_i,& t\in[s_i,a_i)\cup[f_i,s_{i+1}),\\
+  1/\sqrt X,& t\text{ in the tail or in a leaf of length }X.
+ \end{cases}
+\end{equation}
+The finite recursion therefore gives a $C^{1,1}$ curve.
+
+\term{Containment}
+Throughout a node's core put $v=(t-a)/X$. Then
+\begin{equation}\label{eq:contain}
+ \|C(t)-P(t)\|_\infty\le B_X\rho_X(v)/4 .
+\end{equation}
+For each direct child $i$ the same bound holds with $C(t)$ replaced by
+any point of either box translated by $P_i(t)$ and enlarged by
+$C_0H_i$ on every side, whenever $s_i\le t<e_X$. Here $C_0$ is any
+fixed constant chosen before $X_*$.
+
+Indeed $v\ge0.72 z_i$ once the stage starts, so both
+$\rho_X(z_i)$ and $\rho_X(z_{i+1})$ are $O(\rho_X(v))$ by
+\eqref{eq:profile} and $z_{i+1}-z_i=o(\delta)$.
+The bound follows from \eqref{eq:steps} with small $b_0$. All other
+displacements, including $\theta D_i$, the connection, the widened
+boxes and the recursive child displacement at most $W_i/4$ by induction,
+are $o(B_X\theta)$. On the tail use the exit bound and $v\ge0.72$.
+
+\newpage
+\section{A global potential and localization}\label{sec:analysis}
+Set $\gamma=10^{-6}$ and define for $A>0$ and $Z\ge0$
+\[
+ S(s)=\begin{cases}
+ s,&s\le1/2,\\
+ 1-(3/2-s)^2/2,&1/2<s<3/2,\\
+ 1,&s\ge3/2,
+ \end{cases}
+ \qquad \Psi(A,Z)=A S(Z/A).
+\]
+For $s\ge0$ we have $0\le S(s)\le\min(s,1)$ and $0\le S'\le1$.
+For $0\le s\le3/2$, $S(s)\ge s/2$.
+
+\term{Platforms}
+For child $i$ let $p,q$ be the squared distances from $x-P_i(t)$
+to $R_i(t),L_i^{\rm wing}(t)$, respectively. Use
+\[
+ M_0(p,q)=\frac{pq}{p+q}\quad(p+q>0),\qquad M_0(0,0)=0 .
+\]
+This vanishes on either box and lies between $\min(p,q)/2$ and
+$\min(p,q)$. The platform is
+\begin{equation}\label{eq:platform}
+\begin{aligned}
+ \Delta_i&=\delta_X X+2(a_i-a)-\delta_{D_i}D_i,\\
+ J_i&=\gamma\big[(\ell_i-t)_+^2+(t-b_i)_+^2+M_0(p,q)\big],\\
+ \Pi_i&=\Delta_i\big[1-S(J_i/\Delta_i)\big].
+\end{aligned}
+\end{equation}
+Here $\Delta_i\asymp Xr_i=H_i^2$ since
+$0.72 Xz_i\le s_i-a\le Xz_i$ and $D_i=o(Xr_i)$.
+Given $P_i$, the parent and child starts and the nominal parameters,
+the entire platform and its derivatives are determined even without
+$d_i$ or the child's spatial data. In
+particular $b_i=a_i+D_i+g_i$ uses the full nominal length.
+
+\term{The well}
+Sum over all used nonroot nodes, with $i$ local to the corresponding parent.
+For a small constant $\kappa>0$ to be chosen, put
+\begin{equation}\label{eq:potential}
+\begin{aligned}
+ A_0(t)&=\delta_T T+2t+2p_1(-t)-2p_1(t-T),&
+ A&=A_0-\sum_i\Pi_i,\\
+ B(t)&=-T-t+2p_1(t-T),&
+ Z&=\|x-C(t)\|^2,\\
+ F(t,x)&=B(t)+\Psi(A,Z)+\kappa\sqrt{1+\|x\|^2}.
+\end{aligned}
+\end{equation}
+Call $Z\le3A/2$ the well. Outside it $\Psi=A$ through first order.
+Deep inside, where $Z\le A/2$, the term $\Psi$ equals $Z$.
+
+\begin{proposition}\label{prop:analytic}
+Every realization has $A\ge1$. For absolute $\kappa,\delta_0>0$ and
+$L_0,C_2\ge1$ common to all realizations,
+\begin{equation}\label{eq:analytic}
+\begin{aligned}
+ \Lip(\nabla F)&\le L_0,\qquad F(0,0)-\inf F\le3T,\\
+ \|\nabla F(t,x)\|\le\delta_0
+ &\ \Longrightarrow\ t>T,\quad\|x-C(T)\|\le C_2\sqrt T .
+\end{aligned}
+\end{equation}
+\end{proposition}
+We prove this in the next four steps. All estimates are uniform over the
+clock and gate choices.
+
+\newpage
+\subsection{Step 1. Platform envelopes and telescoping depth}
+Call a platform active if $J_i\le3\Delta_i/2$ and at full height if
+$J_i=0$. Outside the active set both $\Pi_i$ and its gradient vanish.
+Define a larger envelope $\Env_i$ by
+\begin{equation}\label{eq:envelope}
+ \begin{aligned}
+ \ell_i-C_0H_i&\le t\le b_i+C_0H_i,\\
+ x-P_i(t)&\in (R_i(t)\cup L_i^{\rm wing}(t))+[-C_0H_i,C_0H_i]^5 .
+ \end{aligned}
+\end{equation}
+Here and below choose $C_0$ a sufficiently large absolute constant.
+The bound $M_0\ge\min(p,q)/2$ and $\Delta_i\asymp H_i^2$ give
+containment of the active set in $\Env_i$. The time bounds lie strictly
+inside the parent core. The left endpoint is greater than $s_i$ since
+$C_0H_i\ll g_i$, and the right endpoint satisfies
+\[
+ b_i+C_0H_i-s_{i+1}
+ =D_i-d_i-g_i/2+C_0H_i\le0.28 D_i .
+\]
+Thus the envelope ends before $f_{i+1}$ if another child follows,
+and the final $3D_0$ suffice otherwise.
+
+\term{Sibling separation}
+Only adjacent envelopes can overlap in time. On their overlap,
+$u_i\ge0.72$ and
+\[
+ P_{i+1}-P_i=\Delta U_i+\lambda_X h_X(u_{i+1})(q_{i+2}-q_{i+1}).
+\]
+By the common sign in \eqref{eq:stagger}, the $y_1$ coordinates
+are separated by at least $0.09g_i$. The sum of the enlarged
+half-widths is $o(g_i)$. Thus the envelopes are disjoint in space-time.
+By \eqref{eq:contain} each child envelope lies strictly inside the
+full-height region of its parent platform when the latter exists.
+Indeed the envelope time is in the parent's actual core, the parent's
+time penalty is zero there and its core box has half-width $B_X\rho_X(v)$.
+This also nests all descendant envelopes.
+
+\term{Depth}
+At a point with active platforms they form a chain. All strict
+ancestors of the deepest active platform are at full height.
+If that deepest platform belongs to child $i$ of the node starting
+at $a$, subtracting the successive $\Delta$'s gives
+\begin{equation}\label{eq:depth}
+ A=\delta_{D_i}D_i+2(t-a_i)+\Delta_i S(J_i/\Delta_i),\qquad
+ \frac{\delta_XD_i}{3}\le\delta_{D_i}D_i+2(t-a_i)\le4D_i .
+\end{equation}
+The lower bound uses $t\ge a_i-g_i/4-C_0H_i$ and
+$\delta_{D_i}\ge\delta_X$. This identity is only for the deepest
+active platform. Without active platforms $A=A_0\ge\delta_T T-2$.
+Thus $A\ge1$ everywhere.
+
+\term{A volume bound for later use}
+At a fixed time the sum of the volumes of the two enlarged boxes in
+\eqref{eq:envelope}, within its time range, is bounded by
+\begin{equation}\label{eq:volume}
+ C W_i^5\rho_X(u_i)^5 .
+\end{equation}
+Before the wing opens, use $\rho_{D_i}\asymp\rho_X$,
+$\theta_{D_i}\asymp\theta_X$ and $H_i\ll\theta W_i$.
+Afterwards $\rho_X=1$ and $Y_i^4H_i\lesssim W_i^5$ by
+\eqref{eq:balance}. This includes any overlap with the next stage.
+
+\newpage
+\subsection{Step 2. Radius of the well and separation after departure}
+For any $(t,x)$ in the well and any actual core containing $t$,
+\begin{equation}\label{eq:well}
+ A\le\delta_X X+2(t-a),\qquad
+ \|x-C(t)\|\le
+ \begin{cases}
+ C_2H_i,&t\text{ in stage }i,\\
+ C_2\sqrt X,&t\text{ in a tail or leaf}.
+ \end{cases}
+\end{equation}
+The first radius applies throughout a stage even if an earlier platform
+is still present. Use $C_2\sqrt T$ on the extended root tail and for
+negative times.
+
+Descend from the root. The depth bound holds there because all
+subtractions are nonnegative. In stage $i$,
+$t-a\le Xz_i+2D_i$ and $D_i=o(Xr_i)$, giving
+$A\lesssim Xr_i$ and the first radius. In a tail or leaf use
+$A\le3X$. If $t\in[a_i,f_i)$, the child version of \eqref{eq:contain}
+and the first radius give
+\[
+ \|x-P_i(t)\|_\infty
+ \le C_2H_i+ W_i\rho_{D_i}(u_i)/4 < W_i\rho_{D_i}(u_i).
+\]
+Consequently $J_i=0$. Subtracting $\Delta_i$ gives the depth bound
+for the child, proving the induction. Outside the root core use
+$A\le A_0\le\delta_T T+2T+2$.
+
+\term{A smaller radius before leaving the wing}
+For $f_i\le t\le t_*$ one has
+\begin{equation}\label{eq:early}
+ Z\le3A/2\quad\Longrightarrow\quad\|x-C(t)\|\le4\sqrt{D_i}.
+\end{equation}
+The curve stays in the translated union of the two boxes up to $t_*$
+by \eqref{eq:connection}. The time penalty is zero since
+$t_*\le f_i+13g_i/16<b_i$. Thus $J_i\le\gamma Z$.
+Using full height of the ancestors, then $S(s)\le s$ and nonnegativity
+of any further deductions, gives $A\le4D_i+\gamma Z$. Combine with
+$Z\le3A/2$. This argument does not require activity of platform $i$.
+
+\term{An old platform cannot meet the well after reconnection begins}
+Suppose $t\ge f_i+9g_i/8$ and $t$ is still in the time range
+of $\Env_i$. Then $\|C-P_i\|_\infty\ge g_i/40$.
+During the connection with $\chi\le1/2$, $t-t_*\ge5g_i/16>H_i$.
+The relative $z$ coordinate is at least $5g_i/32-0.01g_i$ by
+\eqref{eq:connection}. With $\chi\ge1/2$ the absolute $y_1$ coordinate
+is at least $0.045g_i-Y_i/100$. After the connection use the final
+gate or the next frame, with the same sign separation as in Step~1.
+In the latter case $t<f_{i+1}$, so the curve differs from this frame
+by at most $W_{i+1}/4=o(g_i)$ in infinity norm.
+
+All points of $\Env_i$ are within $O(Y_i)=o(g_i)$ of $P_i$.
+By \eqref{eq:well} the radius of the well here is at most
+$O(\sqrt X)=o(g_i)$. Hence $Z>3A/2$ throughout this part of $\Env_i$.
+
+\newpage
+\subsection{Step 3. Uniform smoothness and the initial gap}
+Squared distances to the moving boxes are sums of squared positive
+parts of signed distances to their coordinate endpoints. Thus $p,q$
+are locally $C^{1,1}$ even at zero width. The endpoints have bounded
+speeds by \eqref{eq:boxes}, \eqref{eq:profile} and \eqref{eq:speed}.
+We have $\|\nabla p\|\lesssim\sqrt p$ and $\|\nabla_xp\|=2\sqrt p$,
+and similarly for $q$. Within the envelope both distances, including
+the larger one, are $O(Y_i)$. The product of this bound with the
+endpoint accelerations is bounded, since
+\[
+ Y_i\left[\frac{(\log D_i)^{9/10}}{D_i}
+       +\frac{W_i\delta_{D_i}^{-7/5}}{D_i^2}
+       +\frac{Y_i+W_i}{g_i^2}\right]\lesssim1
+\]
+by \eqref{eq:separation} and the powers following it. This bounds the
+Hessians of $p,q$ almost everywhere on the envelope.
+
+For $p+q>0$ write $M=M_0(p,q)$. The weights
+$M_p=q^2/(p+q)^2$, $M_q=p^2/(p+q)^2$ are nonnegative, sum to at most
+one and satisfy $pM_p+qM_q=M$. Weighted Cauchy--Schwarz gives
+$\|\nabla M\|\lesssim\sqrt M$ and $\|\nabla_x M\|\le2\sqrt M$.
+The second partials in $p,q$ are $O(1/(p+q))$, canceled in the
+chain rule by $\|\nabla p\|^2+\|\nabla q\|^2=O(p+q)$.
+At common zeros use $pq/(p+q+\eta_0)$, $\eta_0>0$. Its first partials
+are bounded by one and its second partials by $O(1/(p+q+\eta_0))$.
+On any small ball the composed gradients are uniformly Lipschitz
+in $\eta_0$, with absolute bounds near the active set. Values and
+gradients converge pointwise as $\eta_0\downarrow0$, the gradients
+being zero at common zeros. Integration along segments gives the
+claimed local $C^{1,1}$ regularity with the same bounds in the limit.
+
+Hence on the active set
+\[
+ \|\nabla J_i\|\lesssim\sqrt{\gamma J_i},\qquad
+ \|\nabla_x J_i\|\le2\sqrt{\gamma J_i},\qquad
+ \|\nabla^2J_i\|\lesssim1\quad\text{a.e.}
+\]
+Only the deepest active platform can vary locally, since its
+ancestors are strictly inside their full-height regions.
+By \eqref{eq:depth}, $J_i\le2A$ there and
+$\|\nabla J_i\|^2/\Delta_i\lesssim1$. Thus
+\begin{equation}\label{eq:gradA}
+ \|\nabla A\|\lesssim\sqrt A,\qquad
+ \|\nabla_x A\|\le2\sqrt{2\gamma A},\qquad
+ \|\nabla^2A\|\lesssim1\quad\text{a.e.}
+\end{equation}
+In the well, apply \eqref{eq:acc} and \eqref{eq:well} at the deepest
+core containing $t$ to get $\|x-C\|\|C''\|\lesssim1$.
+Thus $\|\nabla Z\|\lesssim\sqrt A$ and $\|\nabla^2Z\|\lesssim1$ there.
+The first partials of $\Psi$ are bounded and the second partials are
+$O(1/A)$ in the transition region and zero elsewhere. The chain rule
+bounds $\|\nabla^2F\|$ almost everywhere by an absolute $L_0$.
+At a cutoff level the same estimates follow from the Lipschitz
+bound on $S'$ or either adjacent formula on a constant piece.
+All terms are locally $C^{1,1}$. Integrate along almost every line
+parallel to any fixed segment and approximate that segment by continuity
+to obtain the global Lipschitz bound. Finally $F(0,0)=-T+\kappa$,
+$B\ge-2T-2$ and the other terms are nonnegative, giving the gap bound.
+
+\newpage
+\subsection{Step 4. Ruling out other small gradients}\label{sec:noextra}
+On $[0,T]$ first omit the radial term. Put
+\[
+ G=B+\Psi(A,Z),\qquad
+ \Dcal=\partial_t+C'(t)\cdot\nabla_x,\qquad
+ \alpha=\Psi_A,\quad\beta=\Psi_Z .
+\]
+Then $\Dcal Z=0$ and $\Dcal G=-1+\alpha\Dcal A$. In $Z\le A/2$
+this derivative is $-1$, ruling out a small gradient by the speed bound.
+For $Z\ge A/2$, suppose $\|\nabla G\|\le d_*$ for a sufficiently small
+absolute $d_*\le10^{-2}$. In this range
+\[
+ 0\le\beta\le1,\qquad
+ \alpha=1-3\beta/2+\beta^2/2,\qquad
+ \nabla_xG=\alpha\nabla_xA+2\beta(x-C).
+\]
+By \eqref{eq:gradA} it follows that
+$\beta\le d_*/\sqrt{2A}+2\sqrt{\gamma}$, so $\alpha\ge0.9$.
+If $\beta=0$ we have $\|\nabla_xA\|\le d_*/\alpha$.
+For any $\beta$, coordinate by coordinate,
+\begin{equation}\label{eq:sign}
+ (\partial_{x_j}A)(x_j-C_j)\ge0
+ \quad\Longrightarrow\quad |\partial_{x_j}A|\le d_*/\alpha .
+\end{equation}
+
+We will show
+\begin{equation}\label{eq:material}
+ \Dcal A\ge 2-O_\gamma(d_*).
+\end{equation}
+This is immediate with no active platform. Otherwise fix the deepest
+one, write $r=x-P_i(t)$, $c=C-P_i$ and $s'=S'(J_i/\Delta_i)$.
+From \eqref{eq:depth} the derivative is $2$ plus
+\[
+ 2\gamma s'\big[(t-b_i)_+-(\ell_i-t)_+\big]
+       +\gamma s'\Dcal M_0(p,q).
+\]
+In coordinate $j$, let $r_j-d$ be the signed residual from projecting
+$r_j$ onto one box interval. If nonzero, $d$ is the appropriate
+endpoint. That box contributes
+\[
+ 2\gamma s' M_p(r_j-d)(c'_j-d')
+\]
+to the last term, with $M_q$ in place of $M_p$ for the other box.
+At $p=q=0$ both contributions vanish. The factors before $c'_j-d'$
+sum to $\partial_{x_j}A$. They have compatible signs because the
+intervals intersect. Hence the absolute contribution is at most
+$O(1)|\partial_{x_j}A|$ by the speed bounds. Once the boxes stop
+moving in their frame the contribution is simply
+$(\partial_{x_j}A)c'_j$.
+
+\step{Leading edge, $t<\ell_i$}
+Within the envelope $c=0$ and both boxes are singletons.
+Now $M_0=Z/2$, $\nabla_x A=\gamma s'r$ and
+$Z\ge A/2\ge\gamma(\ell_i-t)^2/4$. Thus
+\[
+ 2\gamma s'(\ell_i-t)\le(4/\sqrt\gamma)\|\nabla_xA\|
+ \le(4/\sqrt\gamma)d_*/\alpha
+\]
+by \eqref{eq:sign}. The spatial contribution vanishes.
+
+\step{Opening and the true core, $\ell_i\le t\le f_i$}
+Before $a_i$, $c=0$ and both boxes contain the origin, so
+\eqref{eq:sign} applies in every coordinate. During the child core,
+if $\beta>0$ the point is in the well and Step~2 puts it in the
+full-height core box. Thus $\nabla M_0=0$. If $\beta=0$ the bound on
+$\|\nabla_x A\|$ controls the motion of all endpoints.
+
+\newpage
+\step{Rise to the wing, $0\le\nu\le1/4$}
+The two boxes are now static. The case $\beta=0$ is immediate.
+If $\beta>0$, the four $y$ coordinates are inside both boxes by
+\eqref{eq:early}, since $\|u_f\|_\infty\le W_i/100$.
+For $|r_z|\le W_i$ the point is in the core box and the derivative
+vanishes. Otherwise the two $z$ residuals have the sign of $r_z-c_z$
+or are zero because $-W_i\le c_z\le W_i$ and the wing intersects
+the top face. Apply \eqref{eq:sign} to the only moving coordinate.
+
+\step{Expansion and waiting, $f_i+g_i/4\le t\le t_*$}
+Here $c_z=W_i$ is fixed. In each $y$ coordinate a nonzero $c'_j$
+has the sign of $c_j$. A nonzero $\partial_{x_j}A$ has the sign of
+$r_j$, since both intervals are symmetric in that coordinate.
+When $(\partial_{x_j}A)c'_j<0$, $r_j$ and $c_j$ have opposite signs,
+so \eqref{eq:sign} bounds this negative contribution.
+
+\step{Departure, $t_*\le t\le f_i+9g_i/8$}
+Only $c_z$ can move, with $c_z\ge W_i$ and $c_z'\ge0$.
+A negative $\partial_zA$ requires $r_z<W_i$, hence
+$\partial_zA$ and $r_z-c_z$ have the same sign.
+Again use \eqref{eq:sign}.
+
+\step{Reconnection and any remaining activity}
+Step~2 gives $\beta=0$ throughout the old envelope here, even when
+the next stage has begun. The bound on $\|\nabla_x A\|$ controls
+$c'\cdot\nabla_x A$ and the trailing time penalty has nonnegative
+derivative. This completes \eqref{eq:material}. All estimates at
+shared endpoints follow by continuity.
+
+For $d_*$ sufficiently small the result is
+\[
+ \Dcal G=-1+\alpha\Dcal A>1/2,\qquad
+ |\Dcal G|\le d_*\sqrt{1+\|C'\|^2}<1/2 ,
+\]
+a contradiction. Decrease $d_*$ as necessary for the case $Z\le A/2$
+as well. Taking $\kappa=d_*/4$ leaves $\|\nabla F\|>d_*/2$ on $[0,T]$.
+
+\term{Outside the time interval}
+For $t<0$, $C=0$ and $A=A_0$. If $Z\le A/2$ then $F_t=-1$.
+Otherwise $\|x\|\ge1$ since $A_0\ge\delta_T T-2$. The well term has
+an outward or zero spatial gradient, so the radial term yields
+$\|\nabla_x F\|\ge\kappa/\sqrt2$.
+For $t>T$ outside the well, $B+A_0$ has derivative $1$, hence
+$F_t=1$. Inside the well the radius is at most $C_2\sqrt T$ and
+$C(t)=C(T)$. Taking $\delta_0=\kappa/4$ proves
+Proposition~\ref{prop:analytic}.\hfill$\square$
+
+\section{What a prefix reveals}\label{sec:prefix}
+All information in this section is used by the analysis alone.
+A marker is a real number $b\in[0,T/2]$. Call it \emph{good} if it
+belongs to an actual leaf core and at every nonleaf on the chain
+to that leaf the switch is on and
+\begin{equation}\label{eq:margin}
+ L_X\ge b-a+R_X,\qquad R_X=20(Q+1)D_0 .
+\end{equation}
+All other markers are bad. The margin is $o(\delta_X X)$ since
+$QD_0\le B_X/\theta$. When child $i$ contains $b$,
+\eqref{eq:margin} implies $n-i\ge2Q+1$. Indeed, the remainder of
+stage $i$ and any $2Q$ further stages together last less than $R_X$.
+This keeps a large-scale random displacement available at the exit
+of every unfinished nonleaf.
+
+\newpage
+\subsection{The conditional law at a good marker}
+\begin{lemma}\label{lem:bad}
+The expected measure of the bad markers is at most $T/100$.
+\end{lemma}
+\begin{proof}
+The root core contains $[0,T/2]$. In each nonleaf, the gaps outside
+child cores have total length $2\sum_{i\le n}g_i+3D_0=O(\delta_X X)$.
+The part violating the margin has length at most $R_X+5D_0$ by
+\eqref{eq:duration}. Sum these estimates by \eqref{eq:mass}, then
+apply Lemma~\ref{lem:speed} to the switched-off cores. The result
+is at most $C T(c_*+1/\log X_*)$. All constants in this estimate
+are uniform for small $c_*$ and large $X_*$, so choose them in that
+order to obtain the claim.
+\end{proof}
+
+At a good marker $b$, the prefix $\Fil_b$ gives the good flag and
+the address of the actual leaf. At every nonleaf on this address
+with current child $i$, it includes
+\begin{itemize}
+ \item the node's sign, all tent coefficients with $kr<i$ and
+ the perturbations through $\xi_i$,
+ \item all data of the potential subtrees of its earlier children,
+ including their clocks.
+\end{itemize}
+It omits the values of the clocks on the address itself. We use
+$\Fil_b$ to denote the data and condition only on positive-probability
+good prefix classes.
+
+\begin{lemma}\label{lem:prefix}
+The prefix gives every start, frame, switch and incoming platform on
+its chain. Conditional on it, the chain clocks are mutually independent
+with their original grid laws truncated from below by \eqref{eq:margin}.
+All other unrevealed variables retain their independent laws and are
+independent of these clocks. A later good prefix at $b'>b$ determines
+whether $b$ is good and, if so, gives its prefix.
+\end{lemma}
+
+\begin{proof}
+Fix the address and explicitly disclosed data. The preceding siblings
+determine the proposed starts by \eqref{eq:times}. The nominal lists
+fix every $D_i$. The disclosed gates give the frames by \eqref{eq:frames}
+and thus the switches on their nominal intervals. The incoming
+platforms follow from \eqref{eq:boxes} and \eqref{eq:platform}.
+The final leaf has deterministic length, so whether its proposed
+interval contains $b$ is fixed.
+
+For data occurring in a good prefix, impose just the inequalities
+\eqref{eq:margin}. At each level the proposed child starts no later
+than $b$, and the stopping threshold lies strictly after $b$.
+Hence the child and all its predecessors are used. Starting at the
+leaf, its core contains $b$ and is inside the actual core of its parent.
+This holds up the chain. Conversely goodness requires these inequalities.
+The prefix event therefore gives only separate lower truncations on
+the chain clocks, with no hidden upper constraints.
+
+For the last assertion follow the later address. Margins on shared
+nodes are automatic at the earlier time. At a split, all earlier
+siblings are known completely and any gap before the current core
+is recognizable. If both times reach the same leaf its interval
+is already known. This reconstructs every required earlier datum.
+\end{proof}
+
+\newpage
+\subsection{Release times and exact simulation}\label{sec:release}
+Assign each platform and each piece of the curve a release time.
+For a point $(t,x)$ test every platform for membership in $\Env_i$,
+including those whose child core has already ended. For the curve,
+partition the whole time axis into the pieces below. Test only the
+piece containing $t$, using a ball about $C(t)$.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Object} & \textbf{Release time} & \textbf{Hit condition}\\
+\midrule
+Platform $i$ & $a_i$ & $(t,x)\in\Env_i$\\
+\midrule
+Leaf core $[a,a+X)$ & $a$ & radius $C_2\sqrt X$\\
+Entry $[s_i,a_i)$ & $a_i$ & radius $C_2H_i$\\
+Outgoing $[f_i,s_{i+1})$, $t\le t_*$ & $s_{i+1}$ & radius $4\sqrt{D_i}$\\
+Outgoing $[f_i,s_{i+1})$, $t>t_*$ & $s_{i+1}$ & radius $C_2H_i$\\
+Nonroot tail $[s_{n+1},e_X)$ & $e_X$ & radius $C_2\sqrt X$\\
+Extended root tail $[s_{n+1},\infty)$ & $T$ & radius $C_2\sqrt T$\\
+Negative time & $0$ & always available\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A radius $r$ means $\|x-C(t)\|\le r$. Use the entry and outgoing
+rows at all levels, descending recursively inside child cores.
+Equations \eqref{eq:well} and \eqref{eq:early} ensure the curve test
+hits whenever the point is in the well. For a good marker put
+\begin{equation}\label{eq:release}
+ E_b(t,x)=\max\big(\{b\}\cup
+     \{\text{release times of all objects hit at }(t,x)\}\big).
+\end{equation}
+In particular $\|\nabla F(t,x)\|\le\delta_0$ implies $E_b(t,x)=T$
+by Proposition~\ref{prop:analytic}.
+
+\begin{lemma}\label{lem:simulate}
+For good $b<b'$, from $\Fil_{b'}$ and a point $(t,x)$ one can
+simulate $E_b(t,x)$ and the exact value and gradient of $F$ at
+$(t,x)$. The simulation is correct whenever $E_b(t,x)<b'$.
+\end{lemma}
+\begin{proof}
+The later prefix lists all objects released strictly before $b'$.
+Earlier sibling subtrees are known completely. On the current chain,
+all earlier entries and incoming platforms are known by
+Lemma~\ref{lem:prefix}, as is the frame of the current leaf.
+For a completed connection the next frame during that connection
+uses only the next perturbation and the nominal displacement already
+known. The unsampled tails on the current chain have yet to begin.
+This determines all tests for the listed objects, even for a platform
+whose time range extends beyond $b'$.
+
+Compute \eqref{eq:release} using only the list. Omit unlisted platforms,
+and if the curve piece at $t$ is unlisted use $\Psi=A$ through first
+order. On the event in the statement all unlisted objects miss.
+Their platforms and gradients vanish, and an unlisted curve piece at
+$t$ implies the point is outside the well. Thus all simulated quantities
+are exact on that event. The simulation need not detect the event.
+\end{proof}
+
+\newpage
+\section{Expected progress of one point}\label{sec:progress}
+\begin{proposition}\label{prop:progress}
+Fix a good prefix $\Fil_b$ and any point $(t,x)$ chosen from that
+prefix. With an absolute constant $C_1$,
+\begin{equation}\label{eq:progress}
+ \E[E_b(t,x)-b\mid\Fil_b]\le C_1(m/c_*)^{5/6}.
+\end{equation}
+\end{proposition}
+First condition further on all clocks. The spatial laws needed in
+Lemma~\ref{lem:spread} persist by Lemma~\ref{lem:prefix}. For $t\le b$
+every object that could be hit has already been released, since
+$b$ lies in a leaf and every later sibling envelope begins strictly
+after its stage starts. For $t>b$ descend the chain of $b$ for as
+long as $t$ lies in the same actual child core as $b$. Reaching the
+same leaf again incurs zero progress. Otherwise there is a single
+stopping node. Write $X$ for its nominal length and $i$ for its child
+containing $b$.
+
+\term{Exhaustion of the possible charges}
+A platform of a strict ancestor on the chain and any overlapping
+earlier sibling of such a platform are already released. Later stages
+at these ancestors start after the chosen child core. At the stopping
+node exactly one of the following cases occurs.
+
+\begin{enumerate}
+ \item \textbf{Future stage $j>i$.} Charge platform $j$, its
+ descendants and the curve piece at $t$. Also check the possibly
+ lingering platform $j-1$ if $j-1>i$. The latter has no descendants
+ still present, since all their envelopes lie inside its actual core.
+ No other stage can add a charge by Step~1 of \S\ref{sec:analysis}.
+ \item \textbf{Tail.} Only the last platform and the tail curve piece
+ can add a charge. At the root this includes arbitrarily large $t$.
+ \item \textbf{Outgoing interval of $i$.} Only the outgoing curve
+ piece can add a charge. Platform $i$ is known, its descendants have
+ ended and the next platform envelope has yet to begin.
+\end{enumerate}
+
+\term{Why a future subtree costs one test}
+Every descendant envelope of stage $j$ is contained in $\Env_j$.
+For $a_j\le t<f_j$, every possible curve test ball in that subtree
+also lies in its spatial section. Indeed the displacement from $P_j(t)$
+is at most $W_j\rho_{D_j}(u_j)/4$ in infinity norm by
+\eqref{eq:contain}. The ball radius is at most $O(\sqrt{D_j})$ by the
+list in \S\ref{sec:release}, much smaller than $\theta_{D_j}W_j$.
+The core times are inside the envelope's time interval.
+Thus a single envelope estimate suffices for all these charges,
+regardless of the number of descendants. Entry and outgoing balls
+in the future stage itself will be treated separately.
+
+Throughout the proof we bound costs at the stopping node by a constant
+times $\theta_X^{-5/3}\le(m/c_*)^{5/6}$. The stopping node can depend
+on the clocks. Only one case will require averaging a clock again.
+
+\newpage
+\subsection{Future stages and tails}
+For a future platform $j$ put $k=j-i$. Its release and every release
+inside its subtree occur by $s_{j+1}$. Thus on a hit the progress
+charged to this subtree is at most
+\[
+ s_{j+1}-b\lesssim \min\{(k+1)D_j,Xr_j\}.
+\]
+The first bound follows from the nondecreasing nominal lengths. For
+the second use $s_j-a\le Xz_j$ and $D_j=o(Xr_j)$. Use the same bound
+with its own index for a lingering platform.
+
+At fixed $t$ in the envelope time range, membership in $\Env_j$
+restricts $P_j(t)$ to one of two boxes with side lengths at least one.
+The sum of their volumes is bounded by \eqref{eq:volume}.
+Apply Lemma~\ref{lem:spread}. For $k=1$ the factors $\rho_X(u_j)^5$
+cancel and the expected charge is at most
+\[
+ C\frac{D_j W_j^5}{(\theta D_j)^5}\lesssim\theta^{-5/3}
+\]
+by \eqref{eq:balance}. For $2\le k\le2Q$, multiply this bound by
+$O((k+1)k^{-5/2})$, using $\rho_X(u_j)\le1$. For $k>2Q$ use
+\begin{equation}\label{eq:far}
+ \frac{CXr_j W_j^5}{B_X^5\rho_X(z_j)^5}
+ \lesssim\theta^{-5/3}\frac{r_j^3}{\rho_X(z_j)^5}
+ \lesssim\theta^{-5/3}.
+\end{equation}
+Indeed $\rho_X(z_j)^5\gtrsim\theta^5+z_j^3
+\gtrsim(\theta^2+z_j)^3$ throughout $0\le z_j\le3$.
+This is where the early shorter stages and the exponent $3/5$ of
+the motion profile enter together.
+
+\term{Other future curve tests}
+For a future entry use $\xi_j$. For its connection use either $\xi_j$
+or $\xi_{j+1}$. Their weights are $1,0$ before the final interpolation
+and $1-\chi,\chi$ during it. Use a weight of at least $1/2$.
+The choice is determined by $t$ and the clocks. Varying one perturbation
+translates the corresponding frame without changing its derivatives,
+so the switches and relative child motion are unchanged. After fixing
+the other variables, the five unrevealed coordinates of the perturbation
+therefore have multipliers of order $g_j$. For a tail the same holds
+with $j=n+1$ and $\xi_{n+1}$.
+
+All these radii are $O(H)$. Even allowing progress $X$, including
+the full $T$ for the extended root tail, the expected charge is
+\begin{equation}\label{eq:jitter}
+ O\big(X(H/g_j)^5\big)=O(1),
+\end{equation}
+since $g_j\ge\theta^3D_0$ and $X(H/D_0)^5\le X^{-1/4}$.
+With at most two relevant future envelopes and one extra ball, the
+bounds hold for each fixed clock realization. There is no sum over
+the possible future indices or the depth of the tree.
+
+\newpage
+\subsection{The outgoing interval of the current child}\label{sec:exit}
+If the current child is a leaf, its nominal length is below the fixed
+cutoff $X_*$, so $s_{i+1}-b=O(X_*)$. Otherwise keep the clocks fixed
+for the moment. Apply Lemma~\ref{lem:spread} \emph{inside child $i$}.
+Its switch is on and its own margin \eqref{eq:margin} leaves at least
+$2Q+1$ further children at that level, using its own $Q$. Hence its
+relative exit $(u_f,v_f)$ has five independent unrevealed coordinates
+with multipliers $\gtrsim W_i$. The parent perturbation $\xi_{i+1}$
+is also fresh. The current frame $P_i$ is known.
+
+\term{Spatial estimate given all clocks}
+When $f_i\le t<s_{i+1}$, the conditional probability of hitting the
+curve test ball is at most
+\begin{equation}\label{eq:exithit}
+ C\left[\left(\frac{\sqrt{D_i}}{W_i}\right)^4+
+       \frac{H_i^5}{g_i Y_i^4}+
+       \left(\frac{H_i}{g_i}\right)^5\right]
+ \lesssim \frac{\theta^{-5/3}}{g_i}.
+\end{equation}
+Here are the three joint event bounds. The clocks determine $\chi$
+and $f_i$ but leave $t_*$ random. Each estimate below concerns the
+intersection of a hit with a stated condition.
+
+\step{Hit with $t\le t_*$}
+The radius is $4\sqrt{D_i}$. The four $y$ coordinates in
+\eqref{eq:connection} are $u_f$ multiplied by a known factor at least
+one. The four interval restrictions give the first term.
+
+\step{Hit with $t>t_*$ and $\chi\le1/2$}
+Fix the next perturbation. The ball of radius $C_2H_i$ puts each
+coordinate of $y_*$ in a fixed interval of length $O(H_i)$.
+It also confines $p_{H_i}(t-t_*)$ to such an interval. Since
+$|p_{H_i}(s)-s|\le H_i$ for $s>0$, this puts $t_*$ in an interval
+of length $O(H_i)$. The five multipliers in \eqref{eq:leave} are
+bounded below by constant multiples of $Y_i,Y_i,Y_i,Y_i,g_i$.
+Multiplying interval probabilities gives the second term. We used
+$t>t_*$ as a necessary condition inside the event, without conditioning
+on that inequality.
+
+\step{Hit with $\chi>1/2$}
+Fix the child's data and use the five fresh coordinates of
+$\xi_{i+1}$ as in \eqref{eq:jitter}. This gives the third term.
+All multiplied grid variables above have coefficients $O(Y_i+g_i)\le T$
+in absolute value, so the finite-grid estimate of
+Lemma~\ref{lem:spread} applies.
+
+After multiplication by $g_i$, the first term in
+\eqref{eq:exithit} is $O(\theta^{-2/3}D_i^{-1/5})$, the second is
+$\theta^{-5/3}\sqrt{r_i}$ by \eqref{eq:balance}, and the last is
+$O(1)$ by \eqref{eq:jitter}. If $t-b\le g_i$, then
+$s_{i+1}-b\le5g_i/2$ and the spatial estimate already suffices.
+
+\newpage
+\subsection{Averaging the hidden stopping threshold}\label{sec:average}
+The only remaining possibility is a nonleaf current child, an outgoing
+query time and $t-b>g_i$. A necessary condition is
+\begin{equation}\label{eq:unique}
+ g_i<t-b\le 2D_i ,
+\end{equation}
+because $b\ge a_i$ and $t<s_{i+1}\le a_i+D_i+3g_i/2$.
+The prefix and the query determine at most one parent-child pair on
+the whole chain satisfying \eqref{eq:unique}. Indeed the next child
+length satisfies $2D_{\rm next}\le2D_i^{4/5}=o(g_i)$ by
+$g_i=\delta_XD_i$ and $\log D_i\asymp\log X$.
+Thus the candidate pair is identified before learning the clocks.
+
+Fix this pair when it exists. Put $l=L_{D_i}$ for the child's own
+threshold and $D'_0$ for its own reference scale in \eqref{eq:list}.
+By \eqref{eq:duration} and the margin scale,
+\begin{equation}\label{eq:residual}
+ 0\le f_i-a_i-l\le5D'_0,\qquad D'_0+R_{D_i}=o(g_i).
+\end{equation}
+The second estimate uses $R_{D_i}=O(B_{D_i}/\theta_{D_i})$ and
+\eqref{eq:separation}. Conditional only on the good prefix, $l$ is
+uniform on the original grid restricted to
+\[
+ I=[\max\{0.72D_i,b-a_i+R_{D_i}\},\,0.90D_i],\qquad J=|I|,
+\]
+by Lemma~\ref{lem:prefix}. If the query time lies in the outgoing
+interval then $f_i\in[t-3g_i/2,t]$, hence
+\[
+ l\in[t-a_i-3g_i/2-5D'_0,\,t-a_i].
+\]
+This is a fixed interval of length $O(g_i)$. The conditional probability
+of this necessary event is $O(g_i/(J+g_i))$. For $J\le g_i$ use the
+bound one, even when only one grid point remains. For $J>g_i$ the grid
+spacing is below one and $g_i\gg1$, so counting grid points gives
+$O(g_i/J)$.
+
+On the other hand, for every compatible clock realization,
+\[
+ s_{i+1}-b\lesssim J+g_i .
+\]
+If $I$ starts at $0.72D_i$ then $J=0.18D_i$ and this is immediate.
+Otherwise $a_i+0.90D_i-b=J+R_{D_i}$ and \eqref{eq:residual} applies.
+Taking the conditional expectation first over the spatial data using
+\eqref{eq:exithit}, and then over the clocks, bounds this contribution by
+\begin{equation}\label{eq:cancel}
+ C(J+g_i)\,\frac{g_i}{J+g_i}\,\frac{\theta^{-5/3}}{g_i}
+ = C\theta^{-5/3}.
+\end{equation}
+We used only a necessary event for the selected pair. Conditioning on
+its actually being the stopping node could change the threshold law.
+Every other case had a uniform bound for each fixed choice of clocks
+at the single stopping node. This proves Proposition~\ref{prop:progress}.
+\hfill$\square$
+
+\newpage
+\section{Adaptive counting and normalization}\label{sec:count}
+Use the finite distribution of functions constructed above. Define
+\[
+ K=12(C_1+1)(m/c_*)^{5/6},\qquad
+ N=\left\lfloor\frac{T}{2K}\right\rfloor,\qquad
+ b_j=v+(j-1)K,\quad 1\le j\le N .
+\]
+There exists a fixed $v\in[0,K)$ for which the expected number of bad
+markers on this grid is at most $T/(100K)$. Indeed averaging first
+over $v$ yields the expected bad measure in $[0,NK)$ divided by $K$.
+Apply Lemma~\ref{lem:bad}. We may avoid the finitely many boundary
+offsets. The choice depends only on the instance law.
+
+\term{The scan}
+Fix an algorithm seed. Start at $j=1$. At a bad marker advance by one
+without consuming a query. At a good marker take the next query, or
+the output if the algorithm stops, and advance to the first grid marker
+strictly greater than $E_{b_j}$ for that point. If there is no such
+marker, all markers have been counted. Stop after scanning the output
+or counting all markers, whichever comes first. Each good scan advances
+by at most $1+(E_{b_j}-b_j)/K$ markers. A successful output at physical
+accuracy $\delta_0$ forces all markers to be counted.
+
+\term{A candidate on each whole prefix class}
+For a good marker $b_\ell$, simulate the scan from the beginning
+using only $\Fil_{b_\ell}$. The flags of earlier markers follow from
+Lemma~\ref{lem:prefix}. At each earlier good marker use the simulated
+endpoint and oracle reply of Lemma~\ref{lem:simulate}. If the simulation
+reaches $b_\ell$, take its next query or output as $Q_\ell^*$.
+Only if the simulation fails to reach $b_\ell$ use an arbitrary fixed
+point. Extend decisions arbitrarily on impossible histories.
+
+Whenever the real scan reaches $b_\ell$, all its earlier endpoints
+were strictly less than $b_\ell$. Induction using the simulation lemma
+therefore gives identical earlier histories and the same point
+$Q_\ell^*$ on arrival. This lets us apply Proposition~\ref{prop:progress}
+without conditioning on arrival. For query count $Q_{\rm alg}$,
+\begin{equation}\label{eq:scan}
+ N\ind_{\rm success}\le
+ \#\{\text{bad markers}\}+Q_{\rm alg}+1+
+ \frac1K\sum_{\ell:\, b_\ell\ {\rm good}}
+ \big(E_{b_\ell}(Q_\ell^*)-b_\ell\big).
+\end{equation}
+The sum includes nonnegative terms for good markers never reached.
+
+First average \eqref{eq:scan} over the finite input distribution with
+the seed fixed. By \eqref{eq:progress} the final term has expectation
+at most $N/12$. If an input has infinite expected query count the
+lower bound is immediate. Otherwise almost every seed terminates on
+every input in this finite family. Now average the resulting inequality
+over the seed, which requires measurability only of each input's
+success indicator and query count. At success probability at least
+$2/3$ on each input,
+\[
+ \tfrac23 N\le T/(100K)+\E Q_{\rm alg}+1+N/12.
+\]
+As $T/K\to\infty$, some input therefore has expected cost at least
+$cT/(\log\log T)^{5/6}$ for an absolute $c>0$.
+
+\newpage
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For sufficiently small $\eps$ use the real length and scaling
+\[
+ T=\frac{\delta_0^2}{3L_0\eps^2},\qquad
+ f(\xi)=\frac1{3T}F\big(\sqrt{3T/L_0}\,\xi\big).
+\]
+By Proposition~\ref{prop:analytic}, $f$ is bounded below, has initial
+gap at most one and satisfies $\Lip(\nabla f)\le1$. A query for $f$
+is simulated exactly by one query for $F$. For the output, queried or
+otherwise, $\|\nabla f(\xi)\|\le\eps$ is equivalent to
+\[
+ \|\nabla F(\sqrt{3T/L_0}\,\xi)\|\le\eps\sqrt{3TL_0}=\delta_0 .
+\]
+Thus the scan applies to any admissible strategy for $f$ with the
+same cost and success indicators. Substitute $T$ in the preceding
+bound, use $\log\log T\asymp\log\log(1/\eps)$ and take the infimum
+over strategies.
+\end{proof}
+
+\subsection*{Where the exponent comes from}
+The sum of the squared displacement parameters $\theta_X^2=\delta_X$
+controls the expected time lost to the switches and gaps.
+There are $O(\log\log T)$ levels. At each level the cost of testing
+a nearby future platform is of order at most
+$D_iW_i^5/(\theta_XD_i)^5$. The corresponding term for the outgoing
+connection is $H_i^5/Y_i^4$ after the time-window cancellation in
+\eqref{eq:cancel}. The volume relation $Y_i^4H\asymp W_i^5$
+in \eqref{eq:balance} puts both terms below a constant times
+$\theta_X^{-5/3}$. The distant-platform estimate \eqref{eq:far}
+meets the same bound. Taking $\delta_X\ge c_*/\log\log T$ limits
+the cost to $O((\log\log T)^{5/6})$. This explains the loss in the
+proof and leaves open whether any such loss is necessary.
+
+\term{Contributions and verification}
+Siyuan Li proposed pursuing this question and directed the project.
+AI agents working through OpenAI Codex developed the construction and
+proofs, wrote the manuscript and carried out internal checks.
+No independent human verification or peer review has taken place.
+Parallel work within the project contributed the separation of nominal
+drift from local perturbations, the grouped scan of candidate queries,
+and the two-box wing construction. All arguments used here are included
+in the note. No claim of priority is made.
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{OPW}
+Weiming Ou, Andrea Paudice and Xiao Wang.
+\emph{Finding stationary points in fixed dimension: The optimality
+of gradient descent and the power of randomization}.
+\href{https://arxiv.org/abs/2612.42959v1}{arXiv:2612.42959v1}, 2026.
+
+\bibitem{SB}
+Yuwen Sun and Chenglong Bao.
+\emph{Randomized query complexity for box-constrained first-order
+stationarity in fixed dimension with an exact second-order oracle}.
+\href{https://arxiv.org/abs/2612.46252v1}{arXiv:2612.46252v1}, 2026.
+
+\bibitem{ZLS}
+Huanjian Zhou, Chengchang Liu and Taiji Suzuki.
+\emph{Gradient descent is optimal for nonconvex optimization when
+$d\ge7$}.
+\href{https://arxiv.org/abs/2612.39689v1}{arXiv:2612.39689v1}, 2026.
+\end{thebibliography}
+\end{document}
