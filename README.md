@@ -53,6 +53,8 @@ The [third paper](limits.pdf) studies repeated predictions of the same bit. Each
 
 Suppose prefixes are available at a fixed positive fraction of times in expectation. For some starting prefix and some fixed bit, even the best predictor makes at least $c(\log\log T)^{5/6}$ errors in conditional expectation over a horizon $T$. The main paper's construction attains this order with at least $0.9T$ available times in expectation (§8). This bound concerns prediction error. It leaves open whether a different argument can remove the loss in the query lower bound.
 
+In a [Lean 4 follow-up](https://github.com/SatoriYoukai/six-dimensional-prediction-lean), AI agents formalized the lower bound on cumulative prediction error in Theorem 1 of the third paper. They also proved that a strict posterior threshold $0 < p \le 1$ in place of one half guarantees a lower bound of the same order exactly when $p < 1$.
+
 ## Related work
 
 - [Zhou, Liu and Suzuki](https://arxiv.org/abs/2612.39689v1) prove a constant-factor lower bound for dimensions seven and higher in the smooth setting.
